@@ -23,23 +23,10 @@ internal readonly struct DiffSource : IEquatable<DiffSource>
 
     public bool Equals(DiffSource other) => Deleted == other.Deleted && Before == other.Before;
 
-    /// <summary>
-    /// Determines whether the specified object is an instance of DiffSource and has the same values as the current instance.
-    /// </summary>
-    /// <param name="obj">The obj.</param>
-    /// <returns>true if the operation succeeded; otherwise, false.</returns>
     public override bool Equals(object? obj) => obj is DiffSource other && Equals(other);
 
-    /// <summary>
-    /// Returns a hash code based on the combined values of the Deleted and Before properties.
-    /// </summary>
-    /// <returns>The int result.</returns>
     public override int GetHashCode() => (Deleted, Before).GetHashCode();
 
-    /// <summary>
-    /// Returns a string representation of the current object, detailing its deletion status and the associated timestamp.
-    /// </summary>
-    /// <returns>The string result.</returns>
     public override string ToString() => $"Deleted={Deleted}, Before={Before}";
 }
 
@@ -143,34 +130,27 @@ internal sealed class ChangeFeed : IDisposable
         _service.SessionChanged -= OnSessionChanged;
     }
 
-    /// <summary>
-    /// Handles the tool execution event by asynchronously applying the tool&apos;s logic to the model and publishing changes if the operation modifies the state.
-    /// </summary>
-    /// <param name="sender">The sender.</param>
-    /// <param name="e">The e.</param>
-    private void OnToolExecution(object sender, ToolExecutionEvent e) => _ = EnqueueAsync(async () =>
-                                                                              {
-                                                                                  try
-                                                                                  {
-                                                                                      var result = await _model.ApplyAsync(e, _scope).ConfigureAwait(false);
-                                                                                      if (result.ChangesChanged)
-                                                                                      {
-                                                                                          Publish();
-                                                                                      }
-                                                                                  }
-                                                                                  catch (Exception error)
-                                                                                  {
-                                                                                      _logger.Error("Change tracking failed", error);
-                                                                                  }
+    private void OnToolExecution(object sender, ToolExecutionEvent e)
+    {
+        _ = EnqueueAsync(async () =>
+        {
+            try
+            {
+                var result = await _model.ApplyAsync(e, _scope).ConfigureAwait(false);
+                if (result.ChangesChanged)
+                {
+                    Publish();
+                }
+            }
+            catch (Exception error)
+            {
+                _logger.Error("Change tracking failed", error);
+            }
 
-                                                                                  return true;
-                                                                              });
+            return true;
+        });
+    }
 
-    /// <summary>
-    /// Handles the session change event by updating the current session identifier and clearing existing state if a session transition occurs.
-    /// </summary>
-    /// <param name="sender">The sender.</param>
-    /// <param name="session">The session.</param>
     private void OnSessionChanged(object sender, SessionView session)
     {
         lock (_gate)

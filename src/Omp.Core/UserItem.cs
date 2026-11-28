@@ -5,13 +5,7 @@ namespace Omp.Core;
 /// </summary>
 public sealed class UserItem : TranscriptItem
 {
-    /// <summary>
-    /// Gets or sets the text.
-    /// </summary>
     public string Text { get; set; } = "";
 
-    /// <summary>
-    /// Gets or sets the image count.
-    /// </summary>
     public int ImageCount { get; set; }
 }

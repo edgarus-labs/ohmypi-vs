@@ -50,6 +50,18 @@ public sealed class TranscriptStateTests
     }
 
     [Fact]
+    public void Advisor_items_count_as_conversation_and_update_in_place()
+    {
+        var list = new TranscriptList();
+        list.Upsert(new AdvisorItem { Id = "adv-1", Text = "First" });
+        Assert.True(list.HasConversation);
+
+        var updated = new AdvisorItem { Id = "adv-1", Text = "Second" };
+        list.Upsert(updated);
+        Assert.Same(updated, Assert.Single(list.Items));
+    }
+
+    [Fact]
     public void FollowBottom_sticks_while_at_bottom_and_follows_growth()
     {
         var follow = new FollowBottom();

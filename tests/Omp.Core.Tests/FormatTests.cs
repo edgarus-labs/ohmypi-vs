@@ -100,6 +100,33 @@ public class FormatTests
     }
 
     [Fact]
+    public void RendersAdvisorItemsInTranscriptMarkdown()
+    {
+        var items = new TranscriptItem[]
+        {
+            new AdvisorItem
+            {
+                Id = "adv-1",
+                Notes = new[]
+                {
+                    new AdvisorNote { Text = "Check bounds", Severity = "blocker", Advisor = "security", Turn = 8, TurnsAgo = 2 },
+                    new AdvisorNote { Text = "Minor cleanup", Severity = "nit" },
+                },
+                Text = "Check bounds\n\nMinor cleanup",
+            },
+            new AdvisorItem
+            {
+                Id = "adv-2",
+                Text = "Plain guidance",
+            },
+        };
+
+        var md = Format.TranscriptToMarkdown("Agent main", items);
+        Assert.Contains("## Advisor\n\n**[blocker · security · T-2]**\nCheck bounds\n\n**[nit]**\nMinor cleanup", md);
+        Assert.Contains("## Advisor\n\nPlain guidance", md);
+    }
+
+    [Fact]
     public void FencesTextWithMoreBackticksThanItContains()
     {
         Assert.Equal("```", Format.FenceFor("plain"));

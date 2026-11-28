@@ -5,13 +5,7 @@ namespace Omp.Core;
 /// </summary>
 public sealed class ConfirmRequest : InteractionRequest
 {
-    /// <summary>
-    /// Gets or sets the title.
-    /// </summary>
     public string Title { get; set; } = "";
 
-    /// <summary>
-    /// Gets or sets the message.
-    /// </summary>
     public string? Message { get; set; }
 }

@@ -42,4 +42,63 @@ public class HistoryTests
         var tool = Assert.IsType<ToolItem>(items[1]);
         Assert.Equal(("t1", "bash", ToolStatus.Error, "No result recorded", 7L), (tool.Id, tool.Name, tool.Status, tool.Result!.Text, tool.StartedAt));
     }
+
+    [Fact]
+    public void MapsVisibleAdvisorCustomMessagesAndSkipsHiddenOrOtherCustomTypes()
+    {
+        var messages = new JArray(
+            new JObject
+            {
+                ["role"] = "custom",
+                ["customType"] = "advisor",
+                ["content"] = "<advisory severity=\"blocker\">Verify boundary</advisory>",
+                ["display"] = true,
+                ["details"] = new JObject
+                {
+                    ["notes"] = new JArray(
+                        new JObject { ["note"] = "  Verify boundary  ", ["severity"] = "BLOCKER", ["advisor"] = "security", ["turn"] = 8, ["turnsAgo"] = 2 },
+                        new JObject { ["note"] = "Check null input", ["severity"] = "concern", ["advisor"] = "default" },
+                        new JObject { ["note"] = "   ", ["severity"] = "nit" }),
+                },
+                ["timestamp"] = 10,
+            },
+            new JObject
+            {
+                ["role"] = "custom",
+                ["customType"] = "advisor",
+                ["content"] = new JArray(Text("Fallback note")),
+                ["display"] = true,
+                ["timestamp"] = 11,
+            },
+            new JObject
+            {
+                ["role"] = "custom",
+                ["customType"] = "advisor",
+                ["content"] = "hidden",
+                ["display"] = false,
+                ["details"] = new JObject { ["notes"] = new JArray(new JObject { ["note"] = "hidden note", ["severity"] = "note" }) },
+                ["timestamp"] = 12,
+            },
+            new JObject
+            {
+                ["role"] = "custom",
+                ["customType"] = "resolve-reminder",
+                ["content"] = "ignore me",
+                ["display"] = true,
+                ["timestamp"] = 13,
+            });
+
+        var items = History.ToItems(messages);
+
+        Assert.Equal(new[] { typeof(AdvisorItem), typeof(AdvisorItem) }, items.Select(i => i.GetType()));
+        var first = (AdvisorItem)items[0];
+        Assert.Equal("Verify boundary\n\nCheck null input", first.Text);
+        Assert.Equal(2, first.Notes.Count);
+        Assert.Equal(("Verify boundary", "blocker", "security", (int?)8, (int?)2), (first.Notes[0].Text, first.Notes[0].Severity, first.Notes[0].Advisor, first.Notes[0].Turn, first.Notes[0].TurnsAgo));
+        Assert.Equal(("Check null input", "concern", (string?)null, (int?)null, (int?)null), (first.Notes[1].Text, first.Notes[1].Severity, first.Notes[1].Advisor, first.Notes[1].Turn, first.Notes[1].TurnsAgo));
+
+        var second = (AdvisorItem)items[1];
+        Assert.Empty(second.Notes);
+        Assert.Equal("Fallback note", second.Text);
+    }
 }

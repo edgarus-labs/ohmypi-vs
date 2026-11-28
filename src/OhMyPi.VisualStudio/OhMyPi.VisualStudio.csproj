@@ -47,7 +47,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <AdditionalFiles Include="vs-threading.MainThreadSwitchingMethods.txt" />
     <None Include="source.extension.vsixmanifest" SubType="Designer" />
     <VSCTCompile Include="OmpPackage.vsct" ResourceName="Menus.ctmenu" />
     <Content Include="Resources\icon.png" IncludeInVSIX="true" />

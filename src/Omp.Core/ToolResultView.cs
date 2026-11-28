@@ -7,14 +7,8 @@ namespace Omp.Core;
 /// </summary>
 public sealed class ToolResultView
 {
-    /// <summary>
-    /// Gets or sets the text.
-    /// </summary>
     public string Text { get; set; } = "";
 
-    /// <summary>
-    /// Gets or sets a value indicating whether is error.
-    /// </summary>
     public bool IsError { get; set; }
 
     /// <summary>Raw tool details (tool-specific, e.g. edit's path/diff/oldText/perFileResults).</summary>

@@ -8,13 +8,6 @@ namespace OhMyPi.VisualStudio.UI.Model;
 /// </summary>
 internal sealed class MdInline
 {
-    /// <summary>
-    /// Initializes a new instance of the MdInline class with the specified kind, text, optional URL, and optional child elements.
-    /// </summary>
-    /// <param name="kind">The kind.</param>
-    /// <param name="text">The text.</param>
-    /// <param name="url">The url.</param>
-    /// <param name="children">The collection of children.</param>
     public MdInline(MdInlineKind kind, string text, string? url = null, IReadOnlyList<MdInline>? children = null)
     {
         Kind = kind;
@@ -23,14 +16,8 @@ internal sealed class MdInline
         Children = children ?? Array.Empty<MdInline>();
     }
 
-    /// <summary>
-    /// Gets the kind.
-    /// </summary>
     public MdInlineKind Kind { get; }
 
-    /// <summary>
-    /// Gets the text.
-    /// </summary>
     public string Text { get; }
 
     /// <summary>Spans inside bold or italic text (inline code); empty when the span is plain <see cref="Text"/>.</summary>

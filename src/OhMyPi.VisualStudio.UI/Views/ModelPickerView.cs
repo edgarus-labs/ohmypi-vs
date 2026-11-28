@@ -23,8 +23,6 @@ internal sealed class ModelPickerView : Grid
     private const string SearchGlyph = "\uE721";
     private const string StarGlyph = "\uE734";
     private const string StarFilledGlyph = "\uE735";
-    private const string ClockGlyph = "\uE823";
-    private const string CloseGlyph = "\uE711";
     private const int PageRows = 8;
 
     private readonly IModelPreferences _preferences;
@@ -107,7 +105,7 @@ internal sealed class ModelPickerView : Grid
             SyncToggles();
             Refresh(false);
         };
-        _recent = new ToggleButton { Content = Glyph(ClockGlyph, 15), ToolTip = "Recent" }.Styled("Omp.PickerIconButton");
+        _recent = new ToggleButton { Content = Glyph(Glyphs.Clock, 15), ToolTip = "Recent" }.Styled("Omp.PickerIconButton");
         Ui.AutomationName(_recent, "Show recently used only");
         _recent.Click += (_, __) =>
         {
@@ -116,7 +114,7 @@ internal sealed class ModelPickerView : Grid
             SyncToggles();
             Refresh(false);
         };
-        var close = new Button { Content = Glyph(CloseGlyph, 14), ToolTip = "Close" }.Styled("Omp.PickerIconButton");
+        var close = new Button { Content = Glyph(Glyphs.Cancel, 14), ToolTip = "Close" }.Styled("Omp.PickerIconButton");
         Ui.AutomationName(close, "Close");
         close.Click += (_, __) => CloseRequested?.Invoke();
 
@@ -433,11 +431,6 @@ internal sealed class ModelPickerView : Grid
         _pinned.Visibility = group is null ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    /// <summary>
-    /// Calculates the vertical offset of a specified model row item relative to the scroller&apos;s current position.
-    /// </summary>
-    /// <param name="item">The item.</param>
-    /// <returns>The double result.</returns>
     private double OffsetOf(ModelRowItem item)
     {
         var scroller = Scroller();
@@ -449,17 +442,8 @@ internal sealed class ModelPickerView : Grid
         return scroller.VerticalOffset + row.TranslatePoint(new Point(0, 0), scroller).Y;
     }
 
-    /// <summary>
-    /// Retrieves the ScrollViewer instance associated with the specified list.
-    /// </summary>
-    /// <returns>The scroll viewer? result.</returns>
     private ScrollViewer? Scroller() => Find<ScrollViewer>(_list);
 
-    /// <summary>
-    /// Retrieves the associated ModelRowItem from the data context of the ListBoxItem container corresponding to the specified source element.
-    /// </summary>
-    /// <param name="source">The source.</param>
-    /// <returns>The model row item? result.</returns>
     private ModelRowItem? RowAt(object source) =>
         source is DependencyObject node && ItemsControl.ContainerFromElement(_list, node) is ListBoxItem item ? item.DataContext as ModelRowItem : null;
 
@@ -478,10 +462,6 @@ internal sealed class ModelPickerView : Grid
         return false;
     }
 
-    /// <summary>
-    /// Updates the favorite status of a specific model row item within the user preferences.
-    /// </summary>
-    /// <param name="item">The item.</param>
     private void OnFavoriteChanged(ModelRowItem item)
     {
         try
@@ -494,10 +474,6 @@ internal sealed class ModelPickerView : Grid
         }
     }
 
-    /// <summary>
-    /// Records the selected model row item in the user preferences and invokes the Picked event.
-    /// </summary>
-    /// <param name="row">The row.</param>
     private void Pick(ModelRowItem row)
     {
         if (row.Entry is null)
@@ -541,11 +517,6 @@ internal sealed class ModelPickerView : Grid
         }
     }
 
-    /// <summary>
-    /// Handles the preview key down event by evaluating the pressed key and modifiers to determine if the input should be marked as handled.
-    /// </summary>
-    /// <param name="sender">The sender.</param>
-    /// <param name="e">The e.</param>
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (HandleKey(e.Key, Keyboard.Modifiers))
@@ -630,12 +601,6 @@ internal sealed class ModelPickerView : Grid
         }
     }
 
-    /// <summary>
-    /// Creates a TextBlock element configured as an icon glyph using the specified character and font size.
-    /// </summary>
-    /// <param name="glyph">The glyph.</param>
-    /// <param name="size">The size.</param>
-    /// <returns>The text block result.</returns>
     private static TextBlock Glyph(string glyph, double size)
     {
         var text = new TextBlock { Text = glyph, FontSize = size, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
@@ -644,13 +609,6 @@ internal sealed class ModelPickerView : Grid
         return text;
     }
 
-    /// <summary>
-    /// Adds a UI element to a specified grid column and applies the provided margin if the element is a framework element.
-    /// </summary>
-    /// <param name="grid">The unique identifier of the gr.</param>
-    /// <param name="element">The element.</param>
-    /// <param name="column">The column.</param>
-    /// <param name="margin">The margin.</param>
     private static void AddAt(Grid grid, UIElement element, int column, Thickness margin)
     {
         if (element is FrameworkElement framework)
@@ -673,11 +631,6 @@ internal sealed class ModelPickerView : Grid
         return new ControlTemplate(typeof(TextBox)) { VisualTree = host };
     }
 
-    /// <summary>
-    /// Recursively searches the visual tree starting from the specified root element to find the first descendant of type T.
-    /// </summary>
-    /// <param name="root">The root.</param>
-    /// <returns>The t? result.</returns>
     private static T? Find<T>(DependencyObject root) where T : DependencyObject
     {
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)

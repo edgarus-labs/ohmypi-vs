@@ -76,17 +76,19 @@ internal static class History
                 case "bashExecution":
                     items.Add(new CommandOutputItem { Id = id, Text = $"$ {Json.Str(message, "command")}\n{Json.Str(message, "output")}" });
                     break;
+
+                case "custom":
+                    if (AdvisorItem(id, message) is AdvisorItem advisor)
+                    {
+                        items.Add(advisor);
+                    }
+                    break;
             }
         }
 
         return items;
     }
 
-    /// <summary>
-    /// Calculates the total accumulated cost from the usage data of all assistant messages within the provided JSON array.
-    /// </summary>
-    /// <param name="messages">The messages.</param>
-    /// <returns>The double? result.</returns>
     public static double? CostOf(JArray? messages)
     {
         double? total = null;
@@ -107,12 +109,6 @@ internal static class History
         return total;
     }
 
-    /// <summary>
-    /// Parses a JSON message object to create a UserItem containing the user identifier, extracted text content, and the count of embedded images.
-    /// </summary>
-    /// <param name="id">The unique identifier.</param>
-    /// <param name="message">The message.</param>
-    /// <returns>The user item result.</returns>
     public static UserItem UserItem(string id, JObject message)
     {
         var content = message["content"];
@@ -121,13 +117,6 @@ internal static class History
         return new UserItem { Id = id, Text = Json.TextOf(content), ImageCount = images };
     }
 
-    /// <summary>
-    /// Parses a JSON message object to create an AssistantItem, extracting content, thinking blocks, model information, and optional usage or error details based on the streaming state.
-    /// </summary>
-    /// <param name="id">The unique identifier.</param>
-    /// <param name="message">The message.</param>
-    /// <param name="streaming">The streaming.</param>
-    /// <returns>The assistant item result.</returns>
     public static AssistantItem AssistantItem(string id, JObject message, bool streaming)
     {
         var content = message["content"];
@@ -174,12 +163,77 @@ internal static class History
         return item;
     }
 
+    internal static bool IsVisibleAdvisor(JObject message) =>
+        Json.Str(message, "customType") == "advisor" && Json.Bool(message, "display") != false;
+
     /// <summary>
-    /// Maps a JSON token and an optional error flag to a ToolResultView instance, extracting content and error details from the provided data.
+    /// Maps a custom advisor message object to an <see cref="Omp.Core.AdvisorItem"/>, or null when hidden or unsupported.
     /// </summary>
-    /// <param name="result">The result.</param>
-    /// <param name="isError">The is error.</param>
-    /// <returns>The tool result view result.</returns>
+    public static AdvisorItem? AdvisorItem(string id, JObject message)
+    {
+        if (!IsVisibleAdvisor(message))
+        {
+            return null;
+        }
+
+        var notes = new List<AdvisorNote>();
+        if (Json.Array(message["details"], "notes") is JArray rawNotes)
+        {
+            foreach (var entry in rawNotes.OfType<JObject>())
+            {
+                var noteText = NullIfBlank(Json.Str(entry, "note"));
+                if (noteText is null)
+                {
+                    continue;
+                }
+
+                notes.Add(new AdvisorNote
+                {
+                    Text = noteText,
+                    Severity = NullIfBlank(Json.Str(entry, "severity"))?.ToLowerInvariant(),
+                    Advisor = Format.NormalizeAdvisorName(Json.Str(entry, "advisor")),
+                    Turn = (int?)Json.Long(entry, "turn"),
+                    TurnsAgo = (int?)Json.Long(entry, "turnsAgo"),
+                });
+            }
+        }
+
+        if (notes.Count > 0)
+        {
+            return new AdvisorItem
+            {
+                Id = id,
+                Notes = notes,
+                Text = string.Join("\n\n", notes.Select(n => n.Text)),
+            };
+        }
+
+        var fallback = Json.TextOf(message["content"], "\n\n").Trim();
+        if (fallback.Length == 0)
+        {
+            return null;
+        }
+
+        return new AdvisorItem
+        {
+            Id = id,
+            Notes = Array.Empty<AdvisorNote>(),
+            Text = fallback,
+        };
+    }
+
+    private static string? NullIfBlank(string? value)
+    {
+        if (value is null)
+        {
+            return null;
+        }
+
+        var trimmed = value.Trim();
+
+        return trimmed.Length == 0 ? null : trimmed;
+    }
+
     public static ToolResultView ToolResultView(JToken? result, bool? isError)
     {
         var record = result as JObject;
@@ -196,11 +250,6 @@ internal static class History
         return view;
     }
 
-    /// <summary>
-    /// Maps a JSON object containing usage statistics to a UsageView instance.
-    /// </summary>
-    /// <param name="usage">The usage.</param>
-    /// <returns>The usage view? result.</returns>
     private static UsageView? UsageView(JObject? usage)
     {
         if (usage is null)

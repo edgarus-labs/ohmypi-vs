@@ -1,15 +1,11 @@
 namespace OhMyPi.VisualStudio.Logic;
 
-/// <summary>The last OMP session file of the working directory OMP runs in now.</summary>
 internal sealed class SessionMemory
 {
     private readonly object _gate = new object();
     private string _cwd = "";
     private string? _last;
 
-    /// <summary>
-    /// Gets the last.
-    /// </summary>
     public string? Last
     {
         get

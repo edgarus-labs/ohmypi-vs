@@ -8,18 +8,9 @@ public sealed class TrackedChange
     /// <summary>Absolute filesystem path.</summary>
     public string Path { get; set; } = "";
 
-    /// <summary>
-    /// Gets or sets the status.
-    /// </summary>
     public ChangeStatus Status { get; set; }
 
-    /// <summary>
-    /// Gets or sets the added.
-    /// </summary>
     public int Added { get; set; }
 
-    /// <summary>
-    /// Gets or sets the removed.
-    /// </summary>
     public int Removed { get; set; }
 }

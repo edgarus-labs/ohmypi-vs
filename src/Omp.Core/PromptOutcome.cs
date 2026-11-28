@@ -5,19 +5,10 @@ namespace Omp.Core;
 /// </summary>
 public sealed class PromptOutcome
 {
-    /// <summary>
-    /// Gets or sets the status.
-    /// </summary>
     public PromptStatus Status { get; set; }
 
-    /// <summary>
-    /// Gets or sets the error.
-    /// </summary>
     public string? Error { get; set; }
 
-    /// <summary>
-    /// Gets or sets a value indicating whether session settled.
-    /// </summary>
     public bool SessionSettled { get; set; }
 
     /// <summary>

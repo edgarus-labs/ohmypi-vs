@@ -8,8 +8,5 @@ namespace Omp.Core;
 /// </summary>
 public sealed class AskRequest : InteractionRequest
 {
-    /// <summary>
-    /// Gets or sets the collection of questions.
-    /// </summary>
     public IReadOnlyList<AskQuestionView> Questions { get; set; } = Array.Empty<AskQuestionView>();
 }
