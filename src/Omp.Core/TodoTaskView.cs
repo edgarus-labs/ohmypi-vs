@@ -5,9 +5,6 @@ namespace Omp.Core;
 /// </summary>
 public sealed class TodoTaskView
 {
-    /// <summary>
-    /// Gets or sets the content.
-    /// </summary>
     public string Content { get; set; } = "";
 
     /// <summary>pending | in_progress | completed | abandoned | blocked | other OMP value.</summary>

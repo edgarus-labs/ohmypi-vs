@@ -63,7 +63,6 @@ internal static class ToolView
             Child = Build(item, ctx, this);
         }
 
-        /// <summary>The remembered expand state of the whole row.</summary>
         public string Key { get; }
 
         public RenderContext Context => _ctx;
@@ -177,7 +176,7 @@ internal static class ToolView
             row.RegisterDetail(card);
         }
 
-        var body = Body(item, ctx, row);
+        var body = Body(item, head, ctx, row);
         if (body is not null)
         {
             card.Child = body;
@@ -212,11 +211,6 @@ internal static class ToolView
         return layout;
     }
 
-    /// <summary>
-    /// Creates a TextBlock icon configured with a glyph, color, and tooltip based on the specified tool state.
-    /// </summary>
-    /// <param name="state">The state.</param>
-    /// <returns>The text block result.</returns>
     private static TextBlock StatusIcon(ToolState state)
     {
         string glyph, tip;
@@ -319,18 +313,12 @@ internal static class ToolView
             primary = text;
         }
         header.Children.Add(primary);
-        var state = ToolFormat.StateOf(item);
-        Ui.AutomationName(header, $"{item.Name} {head.Primary} {StateName(state)} {head.Detail}");
+        Ui.AutomationName(header, $"{item.Name} {head.Primary} {StateName(head.State)} {head.Detail}");
         System.Windows.Automation.AutomationProperties.SetAutomationId(header, "tool-header");
 
         return header;
     }
 
-    /// <summary>
-    /// Converts a ToolState enumeration value into its corresponding human-readable string representation.
-    /// </summary>
-    /// <param name="state">The state.</param>
-    /// <returns>The string result.</returns>
     private static string StateName(ToolState state) =>
         state == ToolState.Running ? "running" : state == ToolState.Failed ? "failed" : state == ToolState.Background ? "running in the background" : "done";
 
@@ -339,12 +327,12 @@ internal static class ToolView
     /// each rule between them hidden with the part under it, and the whole body hidden with its only part; null when
     /// the tool has nothing to show.
     /// </summary>
-    private static StackPanel? Body(ToolItem item, RenderContext ctx, ToolRow row)
+    private static StackPanel? Body(ToolItem item, ToolHeadline head, RenderContext ctx, ToolRow row)
     {
         IEnumerable<UIElement?> parts;
         try
         {
-            parts = Specialized(item, ctx, row).ToList();
+            parts = Specialized(item, head, ctx, row).ToList();
         }
         catch (Exception error)
         {
@@ -352,7 +340,7 @@ internal static class ToolView
             var fallback = Ui.Text($"Specialized view failed ({error.Message}); showing raw arguments and output.", ThemeKeys.Muted, wrap: true, small: true);
             parts = new UIElement?[] { fallback }.Concat(Generic(item, ctx, row)).ToList();
         }
-        var firstErrorLine = ToolFormat.Headline(item, ctx.Cwd).Error;
+        var firstErrorLine = head.Error;
         var present = new UIElement?[] { firstErrorLine is null ? null : Ui.Text(firstErrorLine, ThemeKeys.Foreground, wrap: true, small: true) }
             .Concat(parts).Where(p => p != null).Cast<UIElement>().ToList();
         if (present.Count == 0)
@@ -383,18 +371,11 @@ internal static class ToolView
         return column;
     }
 
-    /// <summary>
-    /// Returns a collection of UI elements tailored to the specific renderer kind associated with the provided tool item.
-    /// </summary>
-    /// <param name="item">The item.</param>
-    /// <param name="ctx">The ctx.</param>
-    /// <param name="row">The row.</param>
-    /// <returns>A collection of ienumerable items.</returns>
-    private static IEnumerable<UIElement?> Specialized(ToolItem item, RenderContext ctx, ToolRow row)
+    private static IEnumerable<UIElement?> Specialized(ToolItem item, ToolHeadline head, RenderContext ctx, ToolRow row)
     {
         switch (ToolFormat.PickRenderer(item.Name))
         {
-            case RendererKind.File: return FileBody(item, ctx, row);
+            case RendererKind.File: return FileBody(item, head, ctx, row);
             case RendererKind.Search: return Generic(item, ctx, row);
             case RendererKind.Shell: return ShellBody(item, ctx, row);
             case RendererKind.Task: return TaskBody(item, ctx, row);
@@ -404,22 +385,15 @@ internal static class ToolView
         }
     }
 
-    /// <summary>
-    /// Generates a collection of UI elements comprising the arguments and output sections for a specified tool item within the given render context and row.
-    /// </summary>
-    /// <param name="item">The item.</param>
-    /// <param name="ctx">The ctx.</param>
-    /// <param name="row">The row.</param>
-    /// <returns>A collection of ienumerable items.</returns>
     private static IEnumerable<UIElement?> Generic(ToolItem item, RenderContext ctx, ToolRow row) => new[] { ArgsSection(item, row), OutputSection(item, ctx, row) };
 
     /// <summary>
     /// A link per file the tool names, plus Diff where the host can show a real one: the file is tracked, or the
     /// tool recorded its old text (passed to the host as the diff's left side).
     /// </summary>
-    private static IEnumerable<UIElement?> FileBody(ToolItem item, RenderContext ctx, ToolRow row)
+    private static IEnumerable<UIElement?> FileBody(ToolItem item, ToolHeadline head, RenderContext ctx, ToolRow row)
     {
-        var inHeader = HeaderFile(item, ctx, ToolFormat.Headline(item, ctx.Cwd));
+        var inHeader = HeaderFile(item, ctx, head);
         var diff = ToolFormat.CollectDiff(item.Result?.Details);
         var changesFiles = diff is not null || item.Name == "write" || item.Name == "edit" || item.Name == "ast_edit";
         var files = ToolFormat.Files(item, ctx.Cwd);
@@ -459,13 +433,6 @@ internal static class ToolView
         return body;
     }
 
-    /// <summary>
-    /// Generates a collection of UI elements representing the shell command, parameters, and output section for a specified tool item within the given render context and row.
-    /// </summary>
-    /// <param name="item">The item.</param>
-    /// <param name="ctx">The ctx.</param>
-    /// <param name="row">The row.</param>
-    /// <returns>A collection of ienumerable items.</returns>
     private static IEnumerable<UIElement?> ShellBody(ToolItem item, RenderContext ctx, ToolRow row)
     {
         var command = ToolFormat.ShellCommand(item);
@@ -508,13 +475,6 @@ internal static class ToolView
         return grid;
     }
 
-    /// <summary>
-    /// Constructs a collection of UI elements representing the task body, including agent links, a list of task names, and the output section for a specified tool item.
-    /// </summary>
-    /// <param name="item">The item.</param>
-    /// <param name="ctx">The ctx.</param>
-    /// <param name="row">The row.</param>
-    /// <returns>A collection of ienumerable items.</returns>
     private static IEnumerable<UIElement?> TaskBody(ToolItem item, RenderContext ctx, ToolRow row)
     {
         var names = ToolFormat.TaskNames(item.Args?.Type == JTokenType.Object ? item.Args["tasks"] : null);
@@ -523,13 +483,6 @@ internal static class ToolView
         return new[] { ActionsLine(Ui.Link("Agents", ctx.ShowAgents, "Show the Agents section")), list, OutputSection(item, ctx, row) };
     }
 
-    /// <summary>
-    /// Constructs a collection of UI elements representing the Language Server Protocol (LSP) body, including file links, argument sections, and output details for a specified tool item.
-    /// </summary>
-    /// <param name="item">The item.</param>
-    /// <param name="ctx">The ctx.</param>
-    /// <param name="row">The row.</param>
-    /// <returns>A collection of ienumerable items.</returns>
     private static IEnumerable<UIElement?> LspBody(ToolItem item, RenderContext ctx, ToolRow row)
     {
         var args = item.Args as JObject;
@@ -539,11 +492,6 @@ internal static class ToolView
         return new[] { ActionsLine(file is not null ? FileLink(ctx, file, line) : null), ArgsSection(item, row), OutputSection(item, ctx, row) };
     }
 
-    /// <summary>
-    /// Creates a WrapPanel containing the provided non-null UI elements, applying a right margin to each framework element to ensure consistent spacing.
-    /// </summary>
-    /// <param name="children">The collection of children.</param>
-    /// <returns>The uielement? result.</returns>
     private static UIElement? ActionsLine(params UIElement?[] children)
     {
         var present = children.Where(c => c != null).ToArray();
@@ -633,13 +581,6 @@ internal static class ToolView
         return Labeled("OUT", output.Element);
     }
 
-    /// <summary>
-    /// Creates a UI element that displays the difference content for a specific tool item within the provided render context.
-    /// </summary>
-    /// <param name="item">The item.</param>
-    /// <param name="ctx">The ctx.</param>
-    /// <param name="diff">The diff.</param>
-    /// <returns>The uielement? result.</returns>
     private static UIElement? DiffSection(ToolItem item, RenderContext ctx, string diff) => DiffView(ctx, $"{item.Id}:diff:more", diff);
 
     /// <summary>
@@ -670,7 +611,7 @@ internal static class ToolView
 
             box.SetBinding(FrameworkElement.MinWidthProperty, new Binding(nameof(ScrollViewer.ViewportWidth)) { Source = scroller });
             var sizer = ((Panel)block).Children.OfType<TextBlock>().Single();
-            box.SetBinding(FrameworkElement.WidthProperty, new Binding(nameof(FrameworkElement.ActualWidth)) { Source = sizer, Converter = new Widen(2 * DiffInset + DiffRail + 4) });
+            box.SetBinding(FrameworkElement.WidthProperty, new Binding(nameof(FrameworkElement.ActualWidth)) { Source = sizer, Converter = new Ui.AddWidthConverter(2 * DiffInset + DiffRail + 4) });
             var framed = new Border { Child = scroller, Padding = new Thickness(0, 2, 0, 2) };
             if (shown.Length == lines.Length)
             {
@@ -703,39 +644,6 @@ internal static class ToolView
 
     /// <summary>Width of the colored edge of an added or removed diff line (kept transparent on other lines so text aligns).</summary>
     private const double DiffRail = 3;
-
-    /// <summary>Adds a fixed width to a bound size.</summary>
-    private sealed class Widen : IValueConverter
-    {
-        private readonly double _extra;
-
-        /// <summary>
-        /// Initializes a new instance of the Widen class with the specified extra width.
-        /// </summary>
-        /// <param name="extra">The extra.</param>
-        public Widen(double extra) => _extra = extra;
-
-        /// <summary>
-        /// Converts the specified value to the target type by adding a predefined extra value to the input.
-        /// </summary>
-        /// <param name="value">The value.</param>
-        /// <param name="targetType">The target type.</param>
-        /// <param name="parameter">The parameter.</param>
-        /// <param name="culture">The culture.</param>
-        /// <returns>The object result.</returns>
-        public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) => (double)value + _extra;
-
-        /// <summary>
-        /// Converts a value back to the target type based on the specified parameter and culture information.
-        /// </summary>
-        /// <param name="value">The value.</param>
-        /// <param name="targetType">The target type.</param>
-        /// <param name="parameter">The parameter.</param>
-        /// <param name="culture">The culture.</param>
-        /// <returns>The object result.</returns>
-        /// <exception cref="NotSupportedException">Thrown when an error occurs during execution.</exception>
-        public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) => throw new NotSupportedException();
-    }
 
     /// <param name="changed">Within the text after the sign, the part that differs from the paired line; drawn on a stronger tint.</param>
     private static Paragraph DiffLine(string line, (int Start, int Length)? changed)

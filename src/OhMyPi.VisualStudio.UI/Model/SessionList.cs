@@ -10,9 +10,6 @@ namespace OhMyPi.VisualStudio.UI.Model;
 /// </summary>
 internal static class SessionList
 {
-    /// <summary>
-    /// The recent limit.
-    /// </summary>
     private const int RecentLimit = 5;
 
     /// <summary>The newest saved sessions other than <paramref name="currentFile"/> (input newest first) and how many there are.</summary>
@@ -23,13 +20,6 @@ internal static class SessionList
         return new RecentSessions(others.Take(RecentLimit).ToList(), others.Count);
     }
 
-    /// <summary>
-    /// Filters a collection of session summaries based on a search query and a specified title selector.
-    /// </summary>
-    /// <param name="summaries">The collection of summaries.</param>
-    /// <param name="query">The query.</param>
-    /// <param name="title">The title.</param>
-    /// <returns>A collection of iread only list items.</returns>
     public static IReadOnlyList<SessionSummary> Filter(IReadOnlyList<SessionSummary> summaries, string query, Func<SessionSummary, string> title)
     {
         var terms = PickerSearch.Terms(query);

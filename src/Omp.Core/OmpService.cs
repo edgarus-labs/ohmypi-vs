@@ -888,7 +888,6 @@ public sealed class OmpService : IOmpService
         _restartTimer = null;
     }
 
-    /// <summary>The session's process went away: open prompts fail and pending interactions are withdrawn.</summary>
     /// <summary>Runs a host tool off OMP's reader thread and answers OMP; a failure or cancellation answers as a tool error.</summary>
     private void OnHostToolCall(OmpRpcClient client, IHostTools tools, JObject frame)
     {
@@ -928,6 +927,7 @@ public sealed class OmpService : IOmpService
         });
     }
 
+    /// <summary>The session's process went away: open prompts fail and pending interactions are withdrawn.</summary>
     private void EndSession(string detail)
     {
         foreach (var call in _hostCalls.Values)
@@ -952,7 +952,6 @@ public sealed class OmpService : IOmpService
         _statuses.Clear();
     }
 
-    /// <param name="restartTimer">The restart timer that fired, for an automatic restart; it must still be the current one.</param>
     private async Task LaunchAsync(StartOptions binding, ConnectionState state, string? detail, Timer? restartTimer = null)
     {
         IOmpProcessHandle process;
@@ -1373,10 +1372,6 @@ public sealed class OmpService : IOmpService
         _agents.SetMain(session.Phase, session.Model is null ? null : $"{session.Model.Provider}/{session.Model.Id}", _store.RunningTool);
     }
 
-    /// <summary>
-    /// Subscribes to the OmpRpcClient event handlers to route session events, host tool calls, prompt results, and command updates to the internal state and tracking mechanisms.
-    /// </summary>
-    /// <param name="client">The client.</param>
     private void Wire(OmpRpcClient client)
     {
         void Current(Action action)
@@ -1462,10 +1457,6 @@ public sealed class OmpService : IOmpService
         client.Closed += close => OnClose(client, close);
     }
 
-    /// <summary>
-    /// Processes a session event by applying it to the store and updating the agent tracker or system state based on the event type.
-    /// </summary>
-    /// <param name="e">The e.</param>
     private void OnSessionEvent(JObject e)
     {
         _store.ApplyEvent(e);
@@ -1486,11 +1477,6 @@ public sealed class OmpService : IOmpService
         }
     }
 
-    /// <summary>
-    /// Parses an incoming JSON-RPC request and dispatches the corresponding user interface interaction, such as confirmation, selection, input, or editor prompts.
-    /// </summary>
-    /// <param name="client">The client.</param>
-    /// <param name="request">The request containing the operation data.</param>
     private void OnUiRequest(OmpRpcClient client, JObject request)
     {
         var id = Json.Str(request, "id") ?? "";
@@ -1597,11 +1583,6 @@ public sealed class OmpService : IOmpService
         }
     }
 
-    /// <summary>
-    /// Maps a JSON object containing question data to a corresponding AskQuestionView instance.
-    /// </summary>
-    /// <param name="question">The question.</param>
-    /// <returns>The ask question view result.</returns>
     private static AskQuestionView AskQuestion(JObject question) => new AskQuestionView
     {
         Id = Json.Str(question, "id") ?? "",
@@ -1652,7 +1633,6 @@ public sealed class OmpService : IOmpService
         }
     }
 
-    /// <param name="traceSecret">The answer is redacted from RPC traces.</param>
     private void Interact(InteractionRequest request, bool traceSecret)
     {
         _pendingInteractions[request.Id] = traceSecret;
@@ -1661,11 +1641,6 @@ public sealed class OmpService : IOmpService
         Raise(InteractionRequested, nameof(InteractionRequested), request);
     }
 
-    /// <summary>
-    /// Removes all pending requests and interactions associated with the specified identifier and returns a value indicating whether the interaction was successfully removed.
-    /// </summary>
-    /// <param name="id">The unique identifier.</param>
-    /// <returns>true if the operation succeeded; otherwise, false.</returns>
     private bool RemovePending(string id)
     {
         _pendingRequests.RemoveAll(r => r.Id == id);
@@ -1673,11 +1648,6 @@ public sealed class OmpService : IOmpService
         return _pendingInteractions.Remove(id);
     }
 
-    /// <summary>
-    /// Handles the closure of the RPC client connection by terminating the session and initiating an automatic restart if configured.
-    /// </summary>
-    /// <param name="client">The client.</param>
-    /// <param name="close">The close.</param>
     private void OnClose(OmpRpcClient client, TransportClose close)
     {
         lock (_sync)
@@ -1726,10 +1696,6 @@ public sealed class OmpService : IOmpService
         return newline < 0 ? detail + suffix : detail.Substring(0, newline) + suffix + detail.Substring(newline);
     }
 
-    /// <summary>
-    /// Schedules a connection restart based on a predefined delay budget and window, or marks the connection as failed if the maximum number of restart attempts has been exceeded.
-    /// </summary>
-    /// <param name="detail">The detail.</param>
     private void ScheduleRestart(string detail)
     {
         var now = Listeners.NowMs();
@@ -1756,36 +1722,33 @@ public sealed class OmpService : IOmpService
         timer.Change(delay, Timeout.Infinite);
     }
 
-    /// <summary>
-    /// Handles the restart trigger by asynchronously launching a new session and scheduling a subsequent retry if the restart process fails.
-    /// </summary>
-    /// <param name="timer">The timer.</param>
-    /// <param name="sessionFile">The session file.</param>
-    /// <param name="detail">The detail.</param>
-    private void OnRestartDue(Timer timer, string? sessionFile, string detail) => _ = LaunchAsync(new StartOptions { ResumeSessionFile = sessionFile }, ConnectionState.Restarting, detail, timer).ContinueWith(launch =>
-                                                                                       {
-                                                                                           if (launch.Status == TaskStatus.RanToCompletion)
-                                                                                           {
-                                                                                               lock (_sync)
-                                                                                               {
-                                                                                                   _store.AddNotice(NoticeLevel.Error, WithSuffix(detail, "; restarted"));
-                                                                                               }
+    private void OnRestartDue(Timer timer, string? sessionFile, string detail)
+    {
+        _ = LaunchAsync(new StartOptions { ResumeSessionFile = sessionFile }, ConnectionState.Restarting, detail, timer).ContinueWith(launch =>
+        {
+            if (launch.Status == TaskStatus.RanToCompletion)
+            {
+                lock (_sync)
+                {
+                    _store.AddNotice(NoticeLevel.Error, WithSuffix(detail, "; restarted"));
+                }
 
-                                                                                               return;
-                                                                                           }
-                                                                                           var error = launch.Exception?.InnerException;
-                                                                                           if (error is OmpSupersededException)
-                                                                                           {
-                                                                                               return;
-                                                                                           }
+                return;
+            }
+            var error = launch.Exception?.InnerException;
+            if (error is OmpSupersededException)
+            {
+                return;
+            }
 
-                                                                                           _logger.Error("OMP restart failed", error);
-                                                                                           lock (_sync)
-                                                                                           {
-                                                                                               if (!_stopping)
-                                                                                               {
-                                                                                                   ScheduleRestart($"OMP restart failed: {error?.Message}");
-                                                                                               }
-                                                                                           }
-                                                                                       }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+            _logger.Error("OMP restart failed", error);
+            lock (_sync)
+            {
+                if (!_stopping)
+                {
+                    ScheduleRestart($"OMP restart failed: {error?.Message}");
+                }
+            }
+        }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+    }
 }

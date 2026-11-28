@@ -12,9 +12,6 @@ namespace OhMyPi.VisualStudio.UI.Model;
 /// </summary>
 internal static class CodeSegments
 {
-    /// <param name="code">The code to draw, without line-number prefixes.</param>
-    /// <param name="numbers">The gutter number of each line of <paramref name="code"/> (see <see cref="ToolFormat.SplitLineNumbers"/>); null for code without a gutter.</param>
-    /// <param name="mark">Text to mark as matches; null marks nothing.</param>
     public static IReadOnlyList<CodeLine> Build(string code, IReadOnlyList<string>? numbers, string? language, Regex? mark)
     {
         code = code.Replace("\r\n", "\n");

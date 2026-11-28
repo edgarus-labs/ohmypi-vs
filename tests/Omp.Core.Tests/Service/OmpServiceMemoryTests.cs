@@ -829,6 +829,53 @@ public sealed class OmpServiceMemoryTests : IAsyncLifetime
         Assert.Contains("usage", logger.Text("warn"));
     }
 
+    [Fact]
+    public async Task PublishesLiveAdvisorMessagesAndPreservesThemAcrossHistoryReload()
+    {
+        var advisorMessage = new JObject
+        {
+            ["role"] = "custom",
+            ["customType"] = "advisor",
+            ["content"] = "Check edge cases",
+            ["display"] = true,
+            ["details"] = new JObject
+            {
+                ["notes"] = new JArray(new JObject { ["note"] = "Check edge cases", ["severity"] = "blocker", ["advisor"] = "auditor" }),
+            },
+            ["timestamp"] = 5,
+        };
+        var omp = new MemoryOmp(new()
+        {
+            ["get_messages_page"] = (_, _) => new JObject { ["messages"] = new JArray(advisorMessage), ["totalMessages"] = 1 },
+        });
+        var (service, _, _) = Create(omp);
+        var published = new List<AdvisorItem>();
+        service.TranscriptItemChanged += (_, item) =>
+        {
+            if (item is AdvisorItem advisor)
+            {
+                lock (published)
+                {
+                    published.Add(advisor);
+                }
+            }
+        };
+
+        await service.StartAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+        var loaded = Assert.IsType<AdvisorItem>(Assert.Single(service.Transcript));
+        Assert.Equal("Check edge cases", loaded.Text);
+        Assert.Equal("blocker", Assert.Single(loaded.Notes).Severity);
+
+        omp.Emit(new JObject { ["type"] = "message_start", ["message"] = advisorMessage });
+        omp.Emit(new JObject { ["type"] = "message_end", ["message"] = advisorMessage });
+        await Wait.For(() => service.Transcript.OfType<AdvisorItem>().Count() == 2, 1000, "live advisor item");
+        lock (published)
+        {
+            Assert.NotEmpty(published);
+        }
+    }
+
     /// <summary>Stands in for <c>omp usage --json</c>: prints <paramref name="output"/> and exits with <paramref name="code"/>.</summary>
     private sealed class UsageJsonProcess : IOmpProcessHandle
     {

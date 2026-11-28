@@ -5,13 +5,7 @@ namespace Omp.Core;
 /// </summary>
 public sealed class SelectOptionView
 {
-    /// <summary>
-    /// Gets or sets the label.
-    /// </summary>
     public string Label { get; set; } = "";
 
-    /// <summary>
-    /// Gets or sets the description.
-    /// </summary>
     public string? Description { get; set; }
 }

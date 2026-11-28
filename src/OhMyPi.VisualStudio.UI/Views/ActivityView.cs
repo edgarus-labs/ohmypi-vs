@@ -21,10 +21,6 @@ internal sealed class ActivityView : StackPanel
     private readonly DispatcherTimer _timer;
     private int _frame;
 
-    /// <summary>
-    /// Initializes a new instance of the ActivityView class using the specified activity item to configure the visual layout and initialize the elapsed time timer.
-    /// </summary>
-    /// <param name="item">The item.</param>
     public ActivityView(ActivityItem item)
     {
         _item = item;

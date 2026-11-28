@@ -5,8 +5,5 @@ namespace Omp.Core;
 /// </summary>
 public sealed class CommandOutputItem : TranscriptItem
 {
-    /// <summary>
-    /// Gets or sets the text.
-    /// </summary>
     public string Text { get; set; } = "";
 }

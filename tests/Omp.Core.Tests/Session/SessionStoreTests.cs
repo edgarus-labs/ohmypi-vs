@@ -303,4 +303,45 @@ public class SessionStoreTests
         Assert.Equal(2, reset!.Count);
         Assert.Equal(0.01, _s.Session.CostUsd);
     }
+
+    [Fact]
+    public void CapturesAdvisorCustomMessagesWithAndWithoutMessageIdsWithoutAffectingCostOrTurnCounts()
+    {
+        JObject AdvisorMessage(string note, bool display = true, string customType = "advisor") => new()
+        {
+            ["role"] = "custom",
+            ["customType"] = customType,
+            ["content"] = note,
+            ["display"] = display,
+            ["details"] = string.IsNullOrEmpty(note)
+                ? new JObject { ["notes"] = new JArray() }
+                : new JObject { ["notes"] = new JArray(new JObject { ["note"] = note, ["severity"] = "concern", ["advisor"] = "reviewer" }) },
+            ["timestamp"] = 1,
+        };
+
+        Apply(new JObject { ["type"] = "message_start", ["messageId"] = "adv-1", ["message"] = AdvisorMessage("Initial advice") });
+        Apply(new JObject { ["type"] = "message_end", ["messageId"] = "adv-1", ["message"] = AdvisorMessage("Updated advice") });
+
+        Apply(new JObject { ["type"] = "message_start", ["message"] = AdvisorMessage("Preserved one") });
+        Apply(new JObject { ["type"] = "message_end", ["message"] = AdvisorMessage("Preserved one") });
+
+        Apply(new JObject { ["type"] = "message_start", ["message"] = AdvisorMessage("Preserved two") });
+        Apply(new JObject { ["type"] = "message_end", ["message"] = AdvisorMessage("Preserved two") });
+
+        Apply(new JObject { ["type"] = "message_end", ["message"] = AdvisorMessage("Hidden", display: false) });
+        Apply(new JObject { ["type"] = "message_end", ["message"] = AdvisorMessage("Other", customType: "resolve-reminder") });
+        Apply(new JObject { ["type"] = "message_end", ["message"] = AdvisorMessage("") });
+
+        var advisors = _s.Transcript.OfType<AdvisorItem>().ToArray();
+        Assert.Equal(3, advisors.Length);
+        Assert.Equal("adv-1", advisors[0].Id);
+        Assert.Equal("Updated advice", advisors[0].Text);
+        Assert.Equal("Preserved one", advisors[1].Text);
+        Assert.Equal("Preserved two", advisors[2].Text);
+        Assert.NotEqual(advisors[1].Id, advisors[2].Id);
+
+        Assert.Null(_s.Session.CostUsd);
+        _s.AddTurnSummary(0, 100, aborted: false);
+        Assert.Empty(_s.Transcript.OfType<TurnSummaryItem>());
+    }
 }

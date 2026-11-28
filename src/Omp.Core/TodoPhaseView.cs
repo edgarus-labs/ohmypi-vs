@@ -8,13 +8,7 @@ namespace Omp.Core;
 /// </summary>
 public sealed class TodoPhaseView
 {
-    /// <summary>
-    /// Gets or sets the name.
-    /// </summary>
     public string Name { get; set; } = "";
 
-    /// <summary>
-    /// Gets or sets the collection of tasks.
-    /// </summary>
     public IReadOnlyList<TodoTaskView> Tasks { get; set; } = Array.Empty<TodoTaskView>();
 }

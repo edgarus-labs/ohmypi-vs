@@ -6,7 +6,6 @@ using System.Text;
 
 namespace OhMyPi.VisualStudio.Logic;
 
-/// <summary>The last OMP session file remembered per working directory.</summary>
 internal static class LastSession
 {
     /// <summary>Settings-store key for a working directory (SHA-256 hex of the normalized path).</summary>

@@ -21,9 +21,6 @@ internal sealed class ModelPicker
     private readonly FrameworkElement _alignTo;
     private bool _watchingZoom;
 
-    /// <param name="anchor">The control that opens the picker and takes focus back when it closes.</param>
-    /// <param name="area">The part of the chat the popup covers.</param>
-    /// <param name="alignTo">The element below the area whose left and right edges the popup lines up with.</param>
     public ModelPicker(FrameworkElement anchor, FrameworkElement area, FrameworkElement alignTo, IModelPreferences preferences, Action<string> copyId, Action<string, Exception> fail)
     {
         _anchor = anchor;
@@ -57,14 +54,8 @@ internal sealed class ModelPicker
         };
     }
 
-    /// <summary>
-    /// Gets the view.
-    /// </summary>
     public ModelPickerView View { get; }
 
-    /// <summary>
-    /// Gets the popup.
-    /// </summary>
     public Popup Popup { get; }
 
     /// <summary>
@@ -82,17 +73,8 @@ internal sealed class ModelPicker
         View.FocusSearch();
     }
 
-    /// <summary>
-    /// Updates the status of the associated view with the specified status string.
-    /// </summary>
-    /// <param name="status">The status.</param>
     public void SetStatus(string? status) => View.SetStatus(status);
 
-    /// <summary>
-    /// Updates the view with a collection of model views and specifies which model should be active.
-    /// </summary>
-    /// <param name="models">The collection of models.</param>
-    /// <param name="active">The active.</param>
     public void SetModels(IReadOnlyList<ModelView> models, ModelKey? active) => View.SetModels(models, active);
 
     /// <summary>
@@ -133,7 +115,7 @@ internal sealed class ModelPicker
             return;
         }
 
-        var owner = FindOwner(_anchor);
+        var owner = Ui.FindOwner(_anchor);
         if (owner is null)
         {
             return;
@@ -147,20 +129,5 @@ internal sealed class ModelPicker
                 ApplySize();
             }
         };
-    }
-
-    /// <summary>
-    /// Traverses the visual or logical tree upwards from the specified element to find and return the nearest ancestor of type OmpChatControl.
-    /// </summary>
-    /// <param name="element">The element.</param>
-    /// <returns>The omp chat control? result.</returns>
-    private static OmpChatControl? FindOwner(DependencyObject? element)
-    {
-        while (element is not null && !(element is OmpChatControl))
-        {
-            element = element is Visual || element is System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(element) : LogicalTreeHelper.GetParent(element);
-        }
-
-        return element as OmpChatControl;
     }
 }

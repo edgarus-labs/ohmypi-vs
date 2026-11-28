@@ -74,7 +74,9 @@ internal sealed partial class VsAutomation
 
     public async Task<BuildResult> BuildAsync(BuildAction action, string? project, string? configuration, CancellationToken cancellationToken)
     {
-        var dte = await EnterUiAsync(cancellationToken);
+        using var linked = LinkToDisposal(cancellationToken);
+        await Jtf.SwitchToMainThreadAsync(linked.Token);
+        var dte = GetDte();
         if (dte.Solution is null || !dte.Solution.IsOpen)
         {
             throw new InvalidOperationException("No solution is open.");
@@ -98,7 +100,6 @@ internal sealed partial class VsAutomation
 
         var expected = target is null ? CountBuildableProjects(build) : 0;
         var result = new BuildResult();
-        using (var linked = LinkToDisposal(cancellationToken))
         using (var watcher = new BuildWatcher(dte))
         {
             var failed = true;
@@ -111,7 +112,7 @@ internal sealed partial class VsAutomation
 
                 if (action == BuildAction.Clean || action == BuildAction.Rebuild)
                 {
-                    await RunBuildStepAsync(dte, build, watcher, () => StartClean(dte, build, target), linked.Token);
+                    await RunBuildStepAsync(build, watcher, () => StartClean(build, target), linked.Token);
                     if (action == BuildAction.Rebuild)
                     {
                         watcher.Reset();
@@ -119,7 +120,7 @@ internal sealed partial class VsAutomation
                 }
                 if (action == BuildAction.Build || action == BuildAction.Rebuild)
                 {
-                    await RunBuildStepAsync(dte, build, watcher, () => StartBuild(build, target), linked.Token);
+                    await RunBuildStepAsync(build, watcher, () => StartBuild(build, target), linked.Token);
                 }
 
                 failed = false;
@@ -173,9 +174,10 @@ internal sealed partial class VsAutomation
         }
     }
 
-    private async Task RunBuildStepAsync(DTE2 dte, SolutionBuild build, BuildWatcher watcher, Action start, CancellationToken cancellationToken)
+    private async Task RunBuildStepAsync(SolutionBuild build, BuildWatcher watcher, Action start, CancellationToken cancellationToken)
     {
-        await SwitchToUiAsync(cancellationToken);
+        using var linked = LinkToDisposal(cancellationToken);
+        await Jtf.SwitchToMainThreadAsync(linked.Token);
         try
         {
             start();
@@ -202,11 +204,6 @@ internal sealed partial class VsAutomation
         }
     }
 
-    /// <summary>
-    /// Initiates the build process for either the entire solution or a specific target project.
-    /// </summary>
-    /// <param name="build">The build.</param>
-    /// <param name="target">The target.</param>
     private void StartBuild(SolutionBuild build, Project? target)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -220,13 +217,7 @@ internal sealed partial class VsAutomation
         }
     }
 
-    /// <summary>
-    /// Initiates a clean operation for the entire solution or a specific target project using the Visual Studio build manager.
-    /// </summary>
-    /// <param name="dte">The dte.</param>
-    /// <param name="build">The build.</param>
-    /// <param name="target">The target.</param>
-    private void StartClean(DTE2 dte, SolutionBuild build, Project? target)
+    private void StartClean(SolutionBuild build, Project? target)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
         if (target is null)
@@ -241,13 +232,6 @@ internal sealed partial class VsAutomation
         ErrorHandler.ThrowOnFailure(manager.StartSimpleUpdateProjectConfiguration(hierarchy, null, null, (uint)VSSOLNBUILDUPDATEFLAGS.SBF_OPERATION_CLEAN, 0, 0));
     }
 
-    /// <summary>
-    /// Retrieves the matching solution configuration based on the provided name and optional platform, prioritizing the active platform if multiple matches exist.
-    /// </summary>
-    /// <param name="build">The build.</param>
-    /// <param name="configuration">The configuration.</param>
-    /// <returns>The env dte80.solution configuration2? result.</returns>
-    /// <exception cref="InvalidOperationException">Thrown when an error occurs during execution.</exception>
     private static EnvDTE80.SolutionConfiguration2? FindConfiguration(SolutionBuild build, string configuration)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -280,12 +264,6 @@ internal sealed partial class VsAutomation
         return match ?? throw new InvalidOperationException($"No solution configuration '{configuration}'. Available: {string.Join(", ", available)}.");
     }
 
-    /// <summary>
-    /// Determines whether two solution configurations are equivalent by comparing their names and platform names using a case-insensitive ordinal comparison.
-    /// </summary>
-    /// <param name="left">The left.</param>
-    /// <param name="right">The right.</param>
-    /// <returns>true if the operation succeeded; otherwise, false.</returns>
     private static bool SameConfiguration(SolutionConfiguration left, SolutionConfiguration right)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -295,11 +273,6 @@ internal sealed partial class VsAutomation
             && string.Equals(a.PlatformName, b.PlatformName, StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>
-    /// Calculates the total number of projects within the specified solution build that are marked as buildable in the active configuration.
-    /// </summary>
-    /// <param name="build">The build.</param>
-    /// <returns>The int result.</returns>
     private static int CountBuildableProjects(SolutionBuild build)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -322,11 +295,6 @@ internal sealed partial class VsAutomation
         return count;
     }
 
-    /// <summary>
-    /// Cancels the currently active build operation if it is in progress by executing the Build.Cancel command via the Visual Studio automation object.
-    /// </summary>
-    /// <param name="dte">The dte.</param>
-    /// <param name="build">The build.</param>
     private static void CancelRunningBuild(DTE2 dte, SolutionBuild build)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -344,14 +312,10 @@ internal sealed partial class VsAutomation
         }
     }
 
-    /// <summary>
-    /// Asynchronously retrieves a read-only list of error items by switching to the UI thread.
-    /// </summary>
-    /// <param name="cancellationToken">The cancellation token to monitor for cancellation requests.</param>
-    /// <returns>A task representing the asynchronous operation. The task result contains the iread only list.</returns>
     public async Task<IReadOnlyList<ErrorItem>> GetErrorsAsync(CancellationToken cancellationToken)
     {
-        await SwitchToUiAsync(cancellationToken);
+        using var linked = LinkToDisposal(cancellationToken);
+        await Jtf.SwitchToMainThreadAsync(linked.Token);
 
         return ReadErrorList();
     }
@@ -359,12 +323,13 @@ internal sealed partial class VsAutomation
     /// <summary>The Error List fills asynchronously after a build; reads until the entry count stops changing.</summary>
     private async Task<IReadOnlyList<ErrorItem>> ReadStableErrorListAsync(CancellationToken cancellationToken)
     {
-        await SwitchToUiAsync(cancellationToken);
+        using var linked = LinkToDisposal(cancellationToken);
+        await Jtf.SwitchToMainThreadAsync(linked.Token);
         var items = ReadErrorList();
         var stableReads = 1;
         for (var read = 1; read < ErrorListMaxReads && stableReads < ErrorListSettleReads; read++)
         {
-            await Task.Delay(ErrorListReadInterval, cancellationToken);
+            await Task.Delay(ErrorListReadInterval, linked.Token);
             var next = ReadErrorList();
             stableReads = next.Count == items.Count ? stableReads + 1 : 1;
             items = next;
@@ -373,10 +338,6 @@ internal sealed partial class VsAutomation
         return items;
     }
 
-    /// <summary>
-    /// Retrieves the current list of errors from the shell&apos;s error list service and maps them to a collection of ErrorItem objects.
-    /// </summary>
-    /// <returns>A collection of iread only list items.</returns>
     private IReadOnlyList<ErrorItem> ReadErrorList()
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -405,11 +366,6 @@ internal sealed partial class VsAutomation
         return items;
     }
 
-    /// <summary>
-    /// Resolves the error severity category of the specified table entry into its corresponding string representation.
-    /// </summary>
-    /// <param name="entry">The entry.</param>
-    /// <returns>The string result.</returns>
     private static string SeverityName(ITableEntryHandle entry)
     {
         switch (Value<__VSERRORCATEGORY>(entry, StandardTableKeyNames.ErrorSeverity))
@@ -420,26 +376,14 @@ internal sealed partial class VsAutomation
         }
     }
 
-    /// <summary>
-    /// Retrieves a value of the specified type from the table entry associated with the given key, returning the default value if the key is not found or the value is of an incompatible type.
-    /// </summary>
-    /// <param name="entry">The entry.</param>
-    /// <param name="key">The key.</param>
-    /// <returns>The t? result.</returns>
     private static T? Value<T>(ITableEntryHandle entry, string key) =>
         entry.TryGetValue(key, out var value) && value is T typed ? typed : default;
 
-    /// <summary>
-    /// Asynchronously retrieves a specified number of trailing lines from a designated or active Visual Studio Output window pane.
-    /// </summary>
-    /// <param name="pane">The pane.</param>
-    /// <param name="maxLines">The max lines.</param>
-    /// <param name="cancellationToken">The cancellation token to monitor for cancellation requests.</param>
-    /// <returns>A task representing the asynchronous operation. The task result contains the string.</returns>
-    /// <exception cref="InvalidOperationException">Thrown when an error occurs during execution.</exception>
     public async Task<string> ReadOutputAsync(string? pane, int maxLines, CancellationToken cancellationToken)
     {
-        var dte = await EnterUiAsync(cancellationToken);
+        using var linked = LinkToDisposal(cancellationToken);
+        await Jtf.SwitchToMainThreadAsync(linked.Token);
+        var dte = GetDte();
         var window = dte.ToolWindows.OutputWindow;
         OutputWindowPane? active;
         try
@@ -471,13 +415,6 @@ internal sealed partial class VsAutomation
         return string.Join("\n", lines);
     }
 
-    /// <summary>
-    /// Searches for an output window pane by name, returning an exact match or a partial match, and throws an &lt;see cref=&quot;InvalidOperationException&quot;/&gt; if no suitable pane is found.
-    /// </summary>
-    /// <param name="window">The window.</param>
-    /// <param name="name">The name.</param>
-    /// <returns>The output window pane result.</returns>
-    /// <exception cref="InvalidOperationException">Thrown when an error occurs during execution.</exception>
     private static OutputWindowPane FindPane(OutputWindow window, string name)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -498,11 +435,6 @@ internal sealed partial class VsAutomation
         return partial ?? throw new InvalidOperationException($"No Output pane named '{name}'. Panes: {PaneNames(window)}.");
     }
 
-    /// <summary>
-    /// Retrieves a comma-separated string containing the names of all panes associated with the specified output window.
-    /// </summary>
-    /// <param name="window">The window.</param>
-    /// <returns>The string result.</returns>
     private static string PaneNames(OutputWindow window)
     {
         ThreadHelper.ThrowIfNotOnUIThread();

@@ -5,14 +5,8 @@ namespace Omp.Core;
 /// </summary>
 public sealed class InputRequest : InteractionRequest
 {
-    /// <summary>
-    /// Gets or sets the title.
-    /// </summary>
     public string Title { get; set; } = "";
 
-    /// <summary>
-    /// Gets or sets the placeholder.
-    /// </summary>
     public string? Placeholder { get; set; }
 
     /// <summary>Render masked; never echo or log the value.</summary>

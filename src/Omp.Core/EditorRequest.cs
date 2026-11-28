@@ -5,13 +5,7 @@ namespace Omp.Core;
 /// </summary>
 public sealed class EditorRequest : InteractionRequest
 {
-    /// <summary>
-    /// Gets or sets the title.
-    /// </summary>
     public string Title { get; set; } = "";
 
-    /// <summary>
-    /// Gets or sets the prefill.
-    /// </summary>
     public string? Prefill { get; set; }
 }

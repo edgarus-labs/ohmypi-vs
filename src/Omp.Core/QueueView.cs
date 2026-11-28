@@ -8,13 +8,7 @@ namespace Omp.Core;
 /// </summary>
 public sealed class QueueView
 {
-    /// <summary>
-    /// Gets or sets the collection of steering.
-    /// </summary>
     public IReadOnlyList<string> Steering { get; set; } = Array.Empty<string>();
 
-    /// <summary>
-    /// Gets or sets the collection of follow up.
-    /// </summary>
     public IReadOnlyList<string> FollowUp { get; set; } = Array.Empty<string>();
 }

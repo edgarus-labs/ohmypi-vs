@@ -5,13 +5,7 @@ namespace Omp.Core;
 /// </summary>
 public sealed class StartOptions
 {
-    /// <summary>
-    /// Gets or sets the resume session file.
-    /// </summary>
     public string? ResumeSessionFile { get; set; }
 
-    /// <summary>
-    /// Gets or sets a value indicating whether new session.
-    /// </summary>
     public bool NewSession { get; set; }
 }
