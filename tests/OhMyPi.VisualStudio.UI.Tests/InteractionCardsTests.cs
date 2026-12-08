@@ -10,9 +10,6 @@ namespace OhMyPi.VisualStudio.UI.Tests;
 [Collection("wpf")]
 public sealed class InteractionCardsTests
 {
-    /// <summary>
-    /// Represents an interaction request that could not be identified or mapped to a known request type.
-    /// </summary>
     private sealed class UnknownRequest : InteractionRequest
     {
     }
@@ -136,6 +133,138 @@ public sealed class InteractionCardsTests
             Click(Visible(window, "Cancel"));
             Pump();
             Assert.Equal(new[] { "q", "u" }, service.Responses.Select(r => r.Id));
+        }, service, new FakeHost());
+    }
+
+    [Fact]
+    public void A_form_card_submits_the_option_value_or_the_typed_other_text()
+    {
+        var service = new FakeService();
+        RunSta((window, control) =>
+        {
+            const string html = "<form><p>Which assets?</p><fieldset><legend>Assets</legend>" +
+                "<label><input type=\"radio\" name=\"assets\" value=\"a\" checked> Alpha</label>" +
+                "<label><input type=\"radio\" name=\"assets\" value=\"b\"> Beta</label></fieldset></form>";
+            Show(service, new FormRequest { Id = "f1", Html = html });
+            Assert.NotNull(Named<System.Windows.Controls.Border>(window, "Question"));
+            Assert.True(HasText(window, "Which assets?"));
+            Assert.True(HasText(window, "Assets"));
+            Assert.True(Named<RadioButton>(window, "Alpha").IsChecked);
+            Named<RadioButton>(window, "Beta").IsChecked = true;
+            Click(Visible(window, "Submit"));
+            Pump();
+
+            Show(service, new FormRequest { Id = "f2", Html = html });
+            Named<TextBox>(window, "assets — other").Text = "Gamma";
+            Click(Visible(window, "Submit"));
+            Pump();
+
+            var first = Assert.IsType<DataResponse>(service.Responses[0].Response).Data;
+            Assert.Equal("b", first["assets"]);
+            Assert.Equal("Gamma", Assert.IsType<DataResponse>(service.Responses[1].Response).Data["assets"]);
+        }, service, new FakeHost());
+    }
+
+    [Fact]
+    public void A_form_card_submits_every_kind_of_control_by_name()
+    {
+        var service = new FakeService();
+        RunSta((window, control) =>
+        {
+            Show(service, new FormRequest
+            {
+                Id = "f1",
+                Html = "<form><input type=\"hidden\" name=\"h\" value=\"7\">" +
+                    "<label><input type=\"checkbox\" name=\"many\" value=\"a\"> One</label><label><input type=\"checkbox\" name=\"many\" value=\"b\"> Two</label>" +
+                    "<label><input type=\"checkbox\" name=\"solo\" value=\"yes\"> Solo</label>" +
+                    "<label>Count <input type=\"number\" name=\"n\"></label><label>Notes <textarea name=\"notes\"></textarea></label>" +
+                    "<label>Secret <input type=\"password\" name=\"pw\"></label></form>",
+            });
+            Assert.True(HasText(window, "3 questions") || HasText(window, "5 questions"));
+            Named<CheckBox>(window, "One").IsChecked = true;
+            Named<CheckBox>(window, "Two").IsChecked = true;
+            Named<CheckBox>(window, "Solo").IsChecked = true;
+            Named<TextBox>(window, "Count").Text = "12";
+            Named<TextBox>(window, "Notes").Text = "hello";
+            Named<PasswordBox>(window, "Secret").Password = "s3cret";
+            Click(Visible(window, "Submit"));
+            Pump();
+
+            var data = Assert.IsType<DataResponse>(Assert.Single(service.Responses).Response).Data;
+            Assert.Equal("7", data["h"]);
+            Assert.Equal(new[] { "a", "b" }, Assert.IsType<string[]>(data["many"]));
+            Assert.Equal("yes", data["solo"]);
+            Assert.Equal(12d, data["n"]);
+            Assert.Equal("hello", data["notes"]);
+            Assert.Equal("s3cret", data["pw"]);
+        }, service, new FakeHost());
+    }
+
+    [Fact]
+    public void A_form_card_keeps_itself_open_until_a_required_control_is_filled_and_can_be_cancelled()
+    {
+        var service = new FakeService();
+        RunSta((window, control) =>
+        {
+            Show(service, new FormRequest { Id = "f1", Html = "<form><label>Name <input name=\"name\" required></label></form>" });
+            Click(Visible(window, "Submit"));
+            Pump();
+            Assert.Empty(service.Responses);
+            Assert.True(HasText(window, "Required: Name"));
+            Named<TextBox>(window, "Name").Text = "Ada";
+            Click(Visible(window, "Submit"));
+            Pump();
+            Assert.Equal("Ada", Assert.IsType<DataResponse>(Assert.Single(service.Responses).Response).Data["name"]);
+
+            Show(service, new FormRequest { Id = "f2", Html = "<form><input name=\"x\"></form>" });
+            Click(Visible(window, "Cancel"));
+            Pump();
+            Assert.IsType<CancelledResponse>(service.Responses[1].Response);
+        }, service, new FakeHost());
+    }
+
+    [Fact]
+    public void A_form_card_stays_open_while_a_number_is_out_of_range()
+    {
+        var service = new FakeService();
+        RunSta((window, control) =>
+        {
+            Show(service, new FormRequest { Id = "f1", Html = "<form><label>Age <input type=\"number\" name=\"age\" min=\"1\" max=\"9\"></label></form>" });
+            var box = Named<TextBox>(window, "Age");
+            box.Text = "42";
+            Click(Visible(window, "Submit"));
+            Pump();
+            Assert.Empty(service.Responses);
+            Assert.True(HasText(window, "Age: must be between 1 and 9"));
+            box.Text = "4";
+            Click(Visible(window, "Submit"));
+            Pump();
+            Assert.Equal(4d, Assert.IsType<DataResponse>(Assert.Single(service.Responses).Response).Data["age"]);
+        }, service, new FakeHost());
+    }
+
+    [Fact]
+    public void A_form_card_with_a_booldeck_answers_yes_no_and_omits_skipped_cards()
+    {
+        var service = new FakeService();
+        RunSta((window, control) =>
+        {
+            Show(service, new FormRequest
+            {
+                Id = "f1",
+                Html = "<form><booldeck yes=\"Fix\" no=\"Ignore\"><card name=\"a\"><p>First</p></card><card name=\"b\"><p>Second</p></card><card name=\"c\"><p>Third</p></card></booldeck></form>",
+            });
+            var fix = AllNamed<RadioButton>(window, "Fix").ToList();
+            var ignore = AllNamed<RadioButton>(window, "Ignore").ToList();
+            fix[0].IsChecked = true;
+            ignore[1].IsChecked = true;
+            Click(Visible(window, "Submit"));
+            Pump();
+
+            var data = Assert.IsType<DataResponse>(Assert.Single(service.Responses).Response).Data;
+            Assert.Equal(true, data["a"]);
+            Assert.Equal(false, data["b"]);
+            Assert.False(data.ContainsKey("c"));
         }, service, new FakeHost());
     }
 

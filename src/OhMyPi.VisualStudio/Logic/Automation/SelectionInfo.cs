@@ -1,8 +1,5 @@
 namespace OhMyPi.VisualStudio.Logic.Automation;
 
-/// <summary>
-/// Represents the location and content of a selected text range within a specific file path.
-/// </summary>
 internal sealed class SelectionInfo
 {
     public string Path { get; set; } = "";

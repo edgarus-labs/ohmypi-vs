@@ -7,9 +7,6 @@ namespace Omp.Core.Tests.Processes;
 
 public class ProcessTreeTests
 {
-    /// <summary>
-    /// Provides a native implementation of the process tree operations for managing process lifecycles, tracking exit codes, and resolving parent-child process relationships.
-    /// </summary>
     private sealed class Native : ProcessTree.INative
     {
         /// <summary>
@@ -37,9 +34,6 @@ public class ProcessTreeTests
         /// </summary>
         public Dictionary<int, uint> ExitCodes { get; } = new();
 
-        /// <summary>
-        /// Gets or sets the processes.
-        /// </summary>
         public Func<int, List<(int, int)>> Processes { get; set; } = _ => new();
 
         /// <summary>
@@ -47,9 +41,6 @@ public class ProcessTreeTests
         /// </summary>
         public List<int> Terminated { get; } = new();
 
-        /// <summary>
-        /// Gets or sets the parent calls.
-        /// </summary>
         public int ParentCalls { get; private set; }
 
         /// <summary>

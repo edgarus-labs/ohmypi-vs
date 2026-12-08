@@ -16,9 +16,6 @@ namespace OhMyPi.VisualStudio.UI.Tests;
 [Collection("wpf")]
 public sealed class ModelPickerViewTests
 {
-    /// <summary>
-    /// Represents the user preferences and filtering criteria for model selection, including the management of favorite and recently used model keys.
-    /// </summary>
     private sealed class Preferences : IModelPreferences, IModelPickerFilters
     {
         private bool _favoritesOnly;
@@ -34,9 +31,6 @@ public sealed class ModelPickerViewTests
         /// </summary>
         public List<ModelKey> RecentKeys { get; } = new List<ModelKey>();
 
-        /// <summary>
-        /// Gets or sets the failure.
-        /// </summary>
         public Exception? Failure { get; set; }
 
         /// <summary>
@@ -102,9 +96,6 @@ public sealed class ModelPickerViewTests
         }
     }
 
-    /// <summary>
-    /// Represents a basic implementation of model preferences used to manage favorite and recently accessed model keys.
-    /// </summary>
     private sealed class PlainPreferences : IModelPreferences
     {
         /// <summary>
@@ -173,9 +164,6 @@ public sealed class ModelPickerViewTests
         /// </summary>
         public List<string> Failures { get; } = new List<string>();
 
-        /// <summary>
-        /// Gets or sets the closed.
-        /// </summary>
         public int Closed { get; set; }
 
         /// <summary>

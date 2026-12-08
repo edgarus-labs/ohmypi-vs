@@ -2,9 +2,6 @@ using System.Collections.Generic;
 
 namespace OhMyPi.VisualStudio.Logic.Automation;
 
-/// <summary>
-/// Represents the configuration and metadata of a development solution, including its active build settings, startup project, and associated project information.
-/// </summary>
 internal sealed class SolutionInfo
 {
     /// <summary>Null when no solution is open.</summary>

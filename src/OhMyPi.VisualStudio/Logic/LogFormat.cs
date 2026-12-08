@@ -3,9 +3,6 @@ using System.Globalization;
 
 namespace OhMyPi.VisualStudio.Logic;
 
-/// <summary>
-/// Provides a set of utility methods for formatting log entries, including timestamps, trace identifiers, line numbers, and permission levels.
-/// </summary>
 internal static class LogFormat
 {
     public static bool Allows(OmpLogLevel configured, OmpLogLevel level) => level <= configured;

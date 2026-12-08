@@ -305,7 +305,6 @@ internal sealed class AgentRegistry
         return view;
     }
 
-    /// <summary>Stores a subagent a frame changed.</summary>
     private void Set(string id, AgentView view)
     {
         if (!_subagents.ContainsKey(id))

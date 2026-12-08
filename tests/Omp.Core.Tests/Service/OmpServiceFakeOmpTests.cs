@@ -52,14 +52,8 @@ public sealed class OmpServiceFakeOmpTests : IAsyncLifetime
     /// </summary>
     private sealed class Harness
     {
-        /// <summary>
-        /// Gets or sets the service.
-        /// </summary>
         public required OmpService Service { get; init; }
 
-        /// <summary>
-        /// Gets or sets the logger.
-        /// </summary>
         public required MemoryLogger Logger { get; init; }
 
         /// <summary>
@@ -435,9 +429,6 @@ public sealed class OmpServiceFakeOmpTests : IAsyncLifetime
         /// </summary>
         public List<(string Name, JObject Arguments)> Calls { get; } = new();
 
-        /// <summary>
-        /// Gets or sets the answer.
-        /// </summary>
         public Func<string, JObject, CancellationToken, Task<HostToolResult>> Answer { get; set; } = (_, _, _) => Task.FromResult(HostToolResult.Text("done"));
 
         /// <summary>

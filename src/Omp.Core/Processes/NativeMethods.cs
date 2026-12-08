@@ -77,9 +77,6 @@ internal static class NativeMethods
         public int ThreadId;
     }
 
-    /// <summary>
-    /// Represents the basic resource limit information for a job object, including CPU time limits, memory working set sizes, and process scheduling constraints.
-    /// </summary>
     [StructLayout(LayoutKind.Sequential)]
     public struct JobObjectBasicLimitInformation
     {
@@ -94,9 +91,6 @@ internal static class NativeMethods
         public uint SchedulingClass;
     }
 
-    /// <summary>
-    /// Represents the input/output operation and transfer counts for a specific process or system resource.
-    /// </summary>
     [StructLayout(LayoutKind.Sequential)]
     public struct IoCounters
     {
@@ -108,9 +102,6 @@ internal static class NativeMethods
         public ulong OtherTransferCount;
     }
 
-    /// <summary>
-    /// Represents the extended resource limit and memory usage information for a Windows job object.
-    /// </summary>
     [StructLayout(LayoutKind.Sequential)]
     public struct JobObjectExtendedLimitInformation
     {
@@ -122,9 +113,6 @@ internal static class NativeMethods
         public UIntPtr PeakJobMemoryUsed;
     }
 
-    /// <summary>
-    /// Represents a snapshot of a process&apos;s information, including its identifier, executable file name, and resource usage.
-    /// </summary>
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     public struct ProcessEntry32
     {

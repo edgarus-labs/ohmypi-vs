@@ -7,9 +7,6 @@ namespace OhMyPi.VisualStudio.Tests;
 
 public sealed class ModelPreferenceStoreTests
 {
-    /// <summary>
-    /// Represents an in-memory implementation of the preference store used for testing and mocking preference persistence operations.
-    /// </summary>
     private sealed class FakeStore : IPreferenceStore
     {
         /// <summary>
@@ -17,9 +14,6 @@ public sealed class ModelPreferenceStoreTests
         /// </summary>
         public Dictionary<string, string> Values { get; } = new();
 
-        /// <summary>
-        /// Gets or sets the writes.
-        /// </summary>
         public int Writes { get; private set; }
 
         /// <summary>

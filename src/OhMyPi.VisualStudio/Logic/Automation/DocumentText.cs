@@ -1,8 +1,5 @@
 namespace OhMyPi.VisualStudio.Logic.Automation;
 
-/// <summary>
-/// Represents the content and positional metadata of a document&apos;s text, including its file path, line range, and origin.
-/// </summary>
 internal sealed class DocumentText
 {
     public string Path { get; set; } = "";

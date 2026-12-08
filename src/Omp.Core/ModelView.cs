@@ -3,9 +3,6 @@ using System.Collections.Generic;
 
 namespace Omp.Core;
 
-/// <summary>
-/// Represents the data structure containing detailed configuration and metadata for a specific AI model view, including its provider, capabilities, and cost metrics.
-/// </summary>
 public sealed class ModelView
 {
     public string Provider { get; set; } = "";

@@ -166,9 +166,6 @@ internal static class ProcessTree
         logger.Warn($"Cannot end process {pid}", error);
     }
 
-    /// <summary>
-    /// Represents a member entity containing a process handle and its associated creation timestamp.
-    /// </summary>
     private sealed class Member
     {
         public Member(SafeProcessHandle handle, long created)

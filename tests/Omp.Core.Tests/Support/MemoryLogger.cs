@@ -16,9 +16,6 @@ public sealed class MemoryLogger : IOmpLogger
         TraceEnabled = trace;
     }
 
-    /// <summary>
-    /// Gets or sets a value indicating whether trace enabled.
-    /// </summary>
     public bool TraceEnabled { get; set; }
 
     /// <summary>
@@ -26,9 +23,6 @@ public sealed class MemoryLogger : IOmpLogger
     /// </summary>
     public IReadOnlyList<LogRecord> Records => _records.ToArray();
 
-    /// <summary>
-    /// Gets or sets the on warn.
-    /// </summary>
     public Action<string, Exception?>? OnWarn { get; set; }
 
     /// <summary>

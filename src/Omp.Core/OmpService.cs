@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -775,6 +776,21 @@ public sealed class OmpService : IOmpService
                 }));
                 break;
 
+            case DataResponse form:
+                var data = new JObject();
+                foreach (var pair in form.Data)
+                {
+                    if (pair.Value is null)
+                    {
+                        continue;
+                    }
+                    data[pair.Key] = pair.Value is IEnumerable<string> items && !(pair.Value is string)
+                        ? new JArray(items)
+                        : JToken.FromObject(pair.Value);
+                }
+                frame["data"] = data;
+                break;
+
             default:
                 throw new ArgumentException($"Unsupported interaction response {response.GetType().Name}", nameof(response));
         }
@@ -1532,6 +1548,20 @@ public sealed class OmpService : IOmpService
                         return;
                     }
                     Interact(new AskRequest { Id = id, Questions = questions.OfType<JObject>().Select(AskQuestion).ToArray(), TimeoutMs = timeoutMs }, false);
+
+                    return;
+                }
+            case "form":
+                {
+                    var html = Json.Str(request, "html");
+                    if (string.IsNullOrWhiteSpace(html))
+                    {
+                        CancelUnsupported(client, id, method);
+
+                        return;
+                    }
+                    var passwordField = Regex.IsMatch(html, @"<input\b[^>]*\btype\s*=\s*(?:""password""|'password'|password\b)", RegexOptions.IgnoreCase);
+                    Interact(new FormRequest { Id = id, Html = html!, TimeoutMs = timeoutMs }, passwordField);
 
                     return;
                 }

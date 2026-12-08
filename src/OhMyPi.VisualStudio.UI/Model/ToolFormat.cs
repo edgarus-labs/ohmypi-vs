@@ -135,6 +135,21 @@ internal static class ToolFormat
 
             return OneLine($"{count} task{(count == 1 ? "" : "s")}: {string.Join(", ", TaskNames(tasks))}");
         }
+        if (name == "ask" && Str(record["html"]) is string askHtml)
+        {
+            var doc = HtmlFormParser.Parse(askHtml);
+            var titles = doc.Sections.Select(s => s.Title).Where(t => !string.IsNullOrWhiteSpace(t)).Select(t => t!).ToList();
+            if (titles.Count == 0)
+            {
+                titles = doc.Sections.SelectMany(s => s.Blocks.OfType<FormTextBlock>())
+                    .Concat(doc.BoolCards.SelectMany(c => c.Blocks.OfType<FormTextBlock>()))
+                    .Select(b => b.Text)
+                    .Where(t => !string.IsNullOrWhiteSpace(t))
+                    .ToList();
+            }
+
+            return titles.Count > 0 ? OneLine(string.Join(" · ", titles.Take(2))) : "";
+        }
         var parts = SummaryKeys.Select(key => record[key]).Where(v => v != null && v.Type == JTokenType.String && v.Value<string>()!.Trim().Length > 0).Select(v => v!.Value<string>()!).ToList();
         if (parts.Count > 0)
         {

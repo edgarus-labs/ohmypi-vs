@@ -572,9 +572,6 @@ internal sealed class OmpProcess : IOmpProcessHandle
         _closed.TrySetResult(close);
     }
 
-    /// <summary>
-    /// Represents a pending write operation containing the byte buffer to be written and an optional error handling callback.
-    /// </summary>
     private sealed class PendingWrite
     {
         public PendingWrite(byte[] bytes, Action<Exception>? onError)

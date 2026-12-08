@@ -3,9 +3,6 @@ using System.Collections.Generic;
 
 namespace Omp.Core;
 
-/// <summary>
-/// Represents the data structure for a question view, including its header, options, and selection constraints.
-/// </summary>
 public sealed class AskQuestionView
 {
     public string Id { get; set; } = "";

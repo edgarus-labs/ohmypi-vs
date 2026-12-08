@@ -2,9 +2,6 @@ using Newtonsoft.Json.Linq;
 
 namespace Omp.Core;
 
-/// <summary>
-/// Represents a transcript item that encapsulates the execution details, arguments, and outcome of a tool invocation.
-/// </summary>
 public sealed class ToolItem : TranscriptItem
 {
     public string Name { get; set; } = "";

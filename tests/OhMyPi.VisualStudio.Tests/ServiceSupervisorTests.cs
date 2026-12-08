@@ -9,9 +9,6 @@ namespace OhMyPi.VisualStudio.Tests;
 
 public sealed class ServiceSupervisorTests : IAsyncLifetime
 {
-    /// <summary>
-    /// Provides an internal implementation of the IServiceNotifier interface to manage service-level notifications, error reporting, and application state triggers.
-    /// </summary>
     private sealed class Notifier : IServiceNotifier
     {
         private readonly object _gate = new();

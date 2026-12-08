@@ -3,9 +3,6 @@ using System;
 
 namespace Omp.Core.Protocol;
 
-/// <summary>
-/// Represents the outcome of a frame reassembly operation, containing either the resulting JSON object or the exception encountered during the process.
-/// </summary>
 internal readonly struct ReassemblyResult
 {
     public ReassemblyResult(JObject? frame, Exception? error)

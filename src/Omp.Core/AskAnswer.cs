@@ -3,9 +3,6 @@ using System.Collections.Generic;
 
 namespace Omp.Core;
 
-/// <summary>
-/// Represents the response data for a question, containing the unique identifier, selected options, and any provided custom input.
-/// </summary>
 public sealed class AskAnswer
 {
     public string Id { get; set; } = "";
