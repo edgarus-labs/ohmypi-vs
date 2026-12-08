@@ -5,9 +5,6 @@ using System.Windows.Controls.Primitives;
 
 namespace OhMyPi.VisualStudio.UI.Views;
 
-/// <summary>
-/// Provides a collection of static constants or utility methods for managing brush keys, glyphs, and line definitions used in notice rendering.
-/// </summary>
 internal static class Notices
 {
     public static object BrushKey(NoticeLevel level) =>

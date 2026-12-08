@@ -1,8 +1,5 @@
 namespace Omp.Core.Protocol;
 
-/// <summary>
-/// Represents the configuration limits for chunked data transmission, specifying the maximum allowable sizes for individual and reassembled frames.
-/// </summary>
 internal readonly struct ChunkLimits
 {
     public static readonly ChunkLimits Default = new ChunkLimits(1024 * 1024, 64 * 1024 * 1024);

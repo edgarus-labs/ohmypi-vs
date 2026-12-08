@@ -220,9 +220,6 @@ internal sealed class FakeService : IOmpService
     /// <returns>A task representing the asynchronous operation.</returns>
     public Task SetSessionNameAsync(string name) => Task.CompletedTask;
 
-    /// <summary>
-    /// Gets or sets the sessions error.
-    /// </summary>
     public Exception? SessionsError { get; set; }
 
     /// <summary>
@@ -248,9 +245,6 @@ internal sealed class FakeService : IOmpService
         Responses.Add((id, response));
     }
 
-    /// <summary>
-    /// Gets or sets a value indicating whether cancel result.
-    /// </summary>
     public bool CancelResult { get; set; } = true;
 
     /// <summary>
@@ -288,14 +282,8 @@ internal sealed class FakeService : IOmpService
         return Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Gets or sets the collection of agent transcript.
-    /// </summary>
     public IReadOnlyList<TranscriptItem> AgentTranscript { get; set; } = Array.Empty<TranscriptItem>();
 
-    /// <summary>
-    /// Gets or sets the agent transcript error.
-    /// </summary>
     public Exception? AgentTranscriptError { get; set; }
 
     /// <summary>

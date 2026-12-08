@@ -112,9 +112,6 @@ internal sealed class InfoBarNotifier : IServiceNotifier
         return choice;
     }
 
-    /// <summary>
-    /// Represents an internal implementation of the info bar user interface events handler for managing user interactions such as closures and action item clicks.
-    /// </summary>
     private sealed class Events : IVsInfoBarUIEvents
     {
         public readonly TaskCompletionSource<string?> Choice = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);

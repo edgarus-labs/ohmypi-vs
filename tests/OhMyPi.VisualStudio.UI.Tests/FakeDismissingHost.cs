@@ -15,9 +15,6 @@ internal sealed class FakeDismissingHost : IOmpHost, IDismissals
     /// </summary>
     public HashSet<string> Dismissed { get; } = new HashSet<string>();
 
-    /// <summary>
-    /// Gets or sets the dismiss error.
-    /// </summary>
     public Exception? DismissError { get; set; }
 
     /// <summary>

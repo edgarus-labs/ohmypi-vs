@@ -5,9 +5,6 @@ namespace Omp.Core.Tests.Service;
 
 public sealed class OmpServiceGapsTests : IAsyncLifetime
 {
-    /// <summary>
-    /// Provides a concrete implementation of the host tools contract for managing tool definitions and executing asynchronous tool invocations.
-    /// </summary>
     private sealed class Tools : IHostTools
     {
         /// <summary>
@@ -83,9 +80,6 @@ public sealed class OmpServiceGapsTests : IAsyncLifetime
         Assert.Throws<ArgumentException>(() => service.RespondInteraction("ui-2", new UnknownResponse()));
     }
 
-    /// <summary>
-    /// Represents an interaction response indicating that the received interaction could not be recognized or processed.
-    /// </summary>
     private sealed class UnknownResponse : InteractionResponse
     {
     }

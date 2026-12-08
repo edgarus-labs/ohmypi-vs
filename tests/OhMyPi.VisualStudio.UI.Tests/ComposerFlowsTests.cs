@@ -54,9 +54,6 @@ public sealed class ComposerFlowsTests
         /// </summary>
         public List<Draft> Drafts { get; } = new List<Draft>();
 
-        /// <summary>
-        /// Gets or sets the stops.
-        /// </summary>
         public int Stops { get; set; }
 
         /// <summary>

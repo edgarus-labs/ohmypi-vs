@@ -161,6 +161,12 @@ internal sealed class InteractionsView : StackPanel
             case InputRequest input: return input.Title;
             case EditorRequest editor: return editor.Title;
             case AskRequest ask: return ask.Questions.Count == 1 ? "Question" : $"{ask.Questions.Count} questions";
+            case FormRequest form:
+                {
+                    var count = HtmlFormParser.Parse(form.Html).QuestionCount;
+
+                    return count > 1 ? $"{count} questions" : "Question";
+                }
             default: return "OMP request";
         }
     }
@@ -252,6 +258,9 @@ internal sealed class InteractionsView : StackPanel
                 }
             case AskRequest ask:
                 return AskBody(ask);
+
+            case FormRequest form:
+                return FormBody(form);
 
             default:
                 return new UIElement?[] { Actions(CancelButton(request.Id)) };
@@ -374,6 +383,218 @@ internal sealed class InteractionsView : StackPanel
             CancelButton(ask.Id)));
 
         return elements;
+    }
+
+    /// <summary>Renders the HTML form of an OMP <c>ask</c> call; submitting answers with the values by control name.</summary>
+    private IEnumerable<UIElement?> FormBody(FormRequest form)
+    {
+        var document = HtmlFormParser.Parse(form.Html);
+        var choices = new Dictionary<FormChoiceField, Func<HtmlFormData.Choice>>();
+        var texts = new Dictionary<FormTextField, Func<string>>();
+        var cardAnswers = new Dictionary<FormBoolCard, Func<bool?>>();
+        var elements = new List<UIElement?>();
+        var fieldIndex = 0;
+        foreach (var section in document.Sections)
+        {
+            var panel = new StackPanel();
+            if (!string.IsNullOrEmpty(section.Title))
+            {
+                var legend = Ui.Text(section.Title!, weight: FontWeights.SemiBold, wrap: true);
+                legend.Margin = new Thickness(0, 0, 0, 4);
+                panel.Children.Add(legend);
+            }
+            foreach (var block in section.Blocks)
+            {
+                switch (block)
+                {
+                    case FormTextBlock prose:
+                        panel.Children.Add(FormProse(prose));
+                        break;
+
+                    case FormChoiceField choice:
+                        panel.Children.Add(FormChoice(form, choice, fieldIndex++, choices));
+                        break;
+
+                    case FormTextField text:
+                        panel.Children.Add(FormText(text, texts));
+                        break;
+                }
+            }
+            if (panel.Children.Count == 0)
+            {
+                continue;
+            }
+
+            elements.Add(section.IsFieldset ? Ui.Card(panel, new Thickness(10, 6, 10, 8)) : panel);
+        }
+        for (var c = 0; c < document.BoolCards.Count; c++)
+        {
+            var card = document.BoolCards[c];
+            var panel = new StackPanel();
+            foreach (var block in card.Blocks.OfType<FormTextBlock>())
+            {
+                panel.Children.Add(FormProse(block));
+            }
+
+            var group = $"boolcard-{form.Id}-{c}";
+            var yes = new RadioButton { Content = card.YesLabel, GroupName = group, Margin = new Thickness(0, 2, 12, 2) }.Styled("Omp.RadioButton");
+            var no = new RadioButton { Content = card.NoLabel, GroupName = group, Margin = new Thickness(0, 2, 12, 2) }.Styled("Omp.RadioButton");
+            var skip = new RadioButton { Content = "Skip", GroupName = group, IsChecked = true, Margin = new Thickness(0, 2, 0, 2) }.Styled("Omp.RadioButton");
+            Ui.AutomationName(yes, card.YesLabel);
+            Ui.AutomationName(no, card.NoLabel);
+            Ui.AutomationName(skip, "Skip");
+            var row = new WrapPanel();
+            row.Children.Add(yes);
+            row.Children.Add(no);
+            row.Children.Add(skip);
+            panel.Children.Add(row);
+            cardAnswers[card] = () => yes.IsChecked == true ? true : no.IsChecked == true ? false : (bool?)null;
+            elements.Add(Ui.Card(panel, new Thickness(10, 6, 10, 8)));
+        }
+
+        var error = Ui.Text("", ThemeKeys.Error, wrap: true);
+        error.Visibility = Visibility.Collapsed;
+        elements.Add(error);
+        elements.Add(Actions(
+            Ui.Button("Submit", () =>
+            {
+                var (data, missing, invalid) = HtmlFormData.Build(document, field => choices[field](), field => texts[field](), card => cardAnswers[card]());
+                var errors = new List<string>();
+                if (missing.Count > 0)
+                {
+                    errors.Add("Required: " + string.Join(", ", missing));
+                }
+
+                errors.AddRange(invalid);
+                if (errors.Count > 0)
+                {
+                    error.Text = string.Join("\n", errors);
+                    error.Visibility = Visibility.Visible;
+
+                    return;
+                }
+
+                error.Visibility = Visibility.Collapsed;
+
+                Respond(form.Id, InteractionResponse.FromData(data));
+            }, "Omp.PrimaryButton"),
+            CancelButton(form.Id)));
+
+        return elements;
+    }
+
+    private static UIElement FormProse(FormTextBlock prose)
+    {
+        if (prose.IsCode)
+        {
+            var code = Ui.Text(prose.Text, wrap: true);
+            code.SetResourceReference(TextBlock.FontFamilyProperty, "Omp.MonoFont");
+            var block = new Border { Child = code, Padding = new Thickness(6, 4, 6, 4), Margin = new Thickness(0, 2, 0, 4) }.Styled("Omp.OutputBlock");
+
+            return block;
+        }
+
+        var text = Ui.Text(prose.Text, wrap: true, weight: prose.IsHeading ? FontWeights.SemiBold : (FontWeight?)null);
+        text.Margin = new Thickness(0, 0, 0, 4);
+
+        return text;
+    }
+
+    private static UIElement FormChoice(FormRequest form, FormChoiceField field, int index, Dictionary<FormChoiceField, Func<HtmlFormData.Choice>> choices)
+    {
+        var panel = new StackPanel();
+        if (!string.IsNullOrEmpty(field.Label))
+        {
+            var label = Ui.Text(field.Label!, weight: FontWeights.SemiBold, wrap: true);
+            label.Margin = new Thickness(0, 0, 0, 4);
+            panel.Children.Add(label);
+        }
+
+        var group = $"form-{form.Id}-{index}";
+        var controls = new List<(FormChoiceOption Option, System.Windows.Controls.Primitives.ToggleButton Control)>();
+        foreach (var option in field.Options)
+        {
+            System.Windows.Controls.Primitives.ToggleButton control = field.Multi
+                ? new CheckBox { Content = Ui.Text(option.Label, wrap: true) }.Styled("Omp.MultiCheckBox")
+                : (System.Windows.Controls.Primitives.ToggleButton)new RadioButton { Content = Ui.Text(option.Label, wrap: true), GroupName = group }.Styled("Omp.RadioButton");
+            control.Margin = new Thickness(0, 2, 0, 2);
+            control.IsChecked = option.Checked;
+            control.IsEnabled = !option.Disabled;
+            Ui.AutomationName(control, option.Label);
+            controls.Add((option, control));
+            panel.Children.Add(control);
+        }
+
+        var other = new TextBox { Margin = new Thickness(0, 4, 0, 0), ToolTip = "Other…" }.Styled("Omp.TextBox");
+        if (field.AllowOther)
+        {
+            Ui.AutomationName(other, $"{field.Label ?? field.Name} — other");
+            if (!field.Multi)
+            {
+                other.TextChanged += (_, __) =>
+                {
+                    if (other.Text.Trim().Length == 0)
+                    {
+                        return;
+                    }
+
+                    foreach (var (_, control) in controls)
+                    {
+                        control.IsChecked = false;
+                    }
+                };
+                foreach (var (_, control) in controls)
+                {
+                    control.Checked += (_, __) => other.Text = "";
+                }
+            }
+            panel.Children.Add(Ui.Muted("Other…"));
+            panel.Children.Add(other);
+        }
+
+        panel.Margin = new Thickness(0, 0, 0, 4);
+        choices[field] = () => new HtmlFormData.Choice(controls.Where(c => c.Control.IsChecked == true && !c.Option.Disabled).Select(c => c.Option.Value).ToList(), other.Text);
+
+        return panel;
+    }
+
+    private static UIElement FormText(FormTextField field, Dictionary<FormTextField, Func<string>> texts)
+    {
+        var panel = new StackPanel { Margin = new Thickness(0, 0, 0, 4) };
+        var caption = field.Label ?? field.Name;
+        if (!string.IsNullOrEmpty(caption))
+        {
+            panel.Children.Add(Ui.Text(caption, weight: FontWeights.SemiBold, wrap: true));
+        }
+        if (!string.IsNullOrEmpty(field.Placeholder))
+        {
+            panel.Children.Add(Ui.Muted(field.Placeholder!, wrap: true));
+        }
+        if (field.InputType == "password")
+        {
+            var password = new PasswordBox { Password = field.Value }.Styled("Omp.PasswordBox");
+            Ui.AutomationName(password, caption);
+            panel.Children.Add(password);
+            texts[field] = () => password.Password;
+
+            return panel;
+        }
+
+        var box = new TextBox { Text = field.Value }.Styled("Omp.TextBox");
+        if (field.Multiline)
+        {
+            box.AcceptsReturn = true;
+            box.TextWrapping = TextWrapping.Wrap;
+            box.MinHeight = Math.Max(64, field.Rows * 18);
+            box.MaxHeight = 240;
+            box.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+        }
+
+        Ui.AutomationName(box, caption);
+        panel.Children.Add(box);
+        texts[field] = () => box.Text;
+
+        return panel;
     }
 
     /// <summary>

@@ -1,8 +1,5 @@
 namespace OhMyPi.VisualStudio.Logic.Automation;
 
-/// <summary>
-/// Represents a detailed error entry containing severity, diagnostic codes, descriptive messages, and source location information.
-/// </summary>
 internal sealed class ErrorItem
 {
     /// <summary>error, warning or message.</summary>

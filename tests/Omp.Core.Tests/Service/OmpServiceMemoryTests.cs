@@ -146,6 +146,46 @@ public sealed class OmpServiceMemoryTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ShowsAFormRequestAndAnswersItWithTheSubmittedData()
+    {
+        var omp = new MemoryOmp();
+        var (service, _, interactions) = Create(omp);
+        await service.StartAsync(cancellationToken: TestContext.Current.CancellationToken);
+        omp.Emit(new JObject { ["type"] = "extension_ui_request", ["id"] = "f-1", ["method"] = "form", ["html"] = "<form><input name=\"a\"></form>", ["timeout"] = 5000 });
+        await Wait.For(() => interactions.Count > 0, 1000, "form request");
+        var form = Assert.IsType<FormRequest>(interactions[0]);
+        Assert.Equal(("f-1", "<form><input name=\"a\"></form>", 5000), (form.Id, form.Html, form.TimeoutMs));
+        service.RespondInteraction("f-1", InteractionResponse.FromData(new Dictionary<string, object?>
+        {
+            ["text"] = "hi",
+            ["n"] = 2.5,
+            ["flag"] = true,
+            ["many"] = new[] { "x", "y" },
+            ["skipped"] = null,
+        }));
+        var sent = Assert.Single(omp.Sent("extension_ui_response"));
+        Assert.Equal("{\"type\":\"extension_ui_response\",\"id\":\"f-1\",\"data\":{\"text\":\"hi\",\"n\":2.5,\"flag\":true,\"many\":[\"x\",\"y\"]}}", sent.ToString(Newtonsoft.Json.Formatting.None));
+        Assert.Empty(service.PendingInteractions);
+    }
+
+    [Fact]
+    public async Task CancelsAFormRequestWithoutHtmlAndWithdrawsAPendingFormOnCancel()
+    {
+        var omp = new MemoryOmp();
+        var (service, _, interactions) = Create(omp);
+        await service.StartAsync(cancellationToken: TestContext.Current.CancellationToken);
+        omp.Emit(new JObject { ["type"] = "extension_ui_request", ["id"] = "f-0", ["method"] = "form", ["html"] = "  " });
+        await Wait.For(() => omp.Sent("extension_ui_response").Count > 0, 1000, "cancel reply");
+        Assert.Equal("{\"type\":\"extension_ui_response\",\"id\":\"f-0\",\"cancelled\":true}", omp.Sent("extension_ui_response")[0].ToString(Newtonsoft.Json.Formatting.None));
+        Assert.Empty(interactions);
+
+        omp.Emit(new JObject { ["type"] = "extension_ui_request", ["id"] = "f-1", ["method"] = "form", ["html"] = "<form><input type=\"password\" name=\"p\"></form>" });
+        await Wait.For(() => interactions.Count == 1, 1000, "form request");
+        omp.Emit(new JObject { ["type"] = "extension_ui_request", ["id"] = "c-1", ["method"] = "cancel", ["targetId"] = "f-1" });
+        await Wait.For(() => service.PendingInteractions.Count == 0, 1000, "withdrawn");
+    }
+
+    [Fact]
     public async Task CancelsAUiRequestItCannotMapAndTellsTheUser()
     {
         var omp = new MemoryOmp();

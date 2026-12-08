@@ -29,14 +29,8 @@ internal class MemoryTransport : IOmpTransport
     /// </summary>
     public event Action<TransportClose>? Closed;
 
-    /// <summary>
-    /// Gets or sets a value indicating whether is closed.
-    /// </summary>
     public bool IsClosed { get; private set; }
 
-    /// <summary>
-    /// Gets or sets a value indicating whether fail writes.
-    /// </summary>
     public bool FailWrites { get; set; }
 
     /// <summary>Accept writes, then report this error through the write's error callback.</summary>

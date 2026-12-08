@@ -3,9 +3,6 @@ using System.Runtime.InteropServices;
 
 namespace Omp.Core.Processes;
 
-/// <summary>
-/// Provides a Windows-specific implementation of the IProcessNative interface for managing native process lifecycles, job objects, and execution control.
-/// </summary>
 internal sealed class WindowsProcessNative : IProcessNative
 {
     public static readonly WindowsProcessNative Instance = new WindowsProcessNative();

@@ -5,9 +5,6 @@ namespace OhMyPi.VisualStudio.Tests;
 
 public sealed class DismissalStoreTests
 {
-    /// <summary>
-    /// Represents an in-memory implementation of the preference store used for testing or mocking purposes.
-    /// </summary>
     private sealed class FakeStore : IPreferenceStore
     {
         /// <summary>

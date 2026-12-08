@@ -2,9 +2,6 @@ using Newtonsoft.Json.Linq;
 
 namespace Omp.Core;
 
-/// <summary>
-/// Represents the data structure containing the outcome of a tool execution, including the result text, error status, and associated metadata.
-/// </summary>
 public sealed class ToolResultView
 {
     public string Text { get; set; } = "";

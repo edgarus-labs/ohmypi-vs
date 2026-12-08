@@ -3,9 +3,6 @@ using System.Collections.Generic;
 
 namespace Omp.Core;
 
-/// <summary>
-/// Represents a request to initiate an interaction by posing a collection of specific questions.
-/// </summary>
 public sealed class AskRequest : InteractionRequest
 {
     public IReadOnlyList<AskQuestionView> Questions { get; set; } = Array.Empty<AskQuestionView>();

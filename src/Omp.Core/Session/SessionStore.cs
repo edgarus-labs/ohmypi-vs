@@ -577,9 +577,6 @@ internal sealed class SessionStore
         Listeners.Raise(ToolExecution, nameof(ToolExecution), new ToolExecutionEvent { Phase = ToolExecutionPhase.End, ToolCallId = toolCallId, Name = name, Args = item.Args, Result = result }, _logger);
     }
 
-    /// <summary>
-    /// Represents a cursor used to track the current reading positions within the text and thinking streams.
-    /// </summary>
     private sealed class StreamCursor
     {
         public int? TextIndex { get; set; }

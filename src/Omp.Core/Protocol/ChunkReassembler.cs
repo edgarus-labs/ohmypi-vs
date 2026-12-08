@@ -135,9 +135,6 @@ internal sealed class ChunkReassembler
         return new ReassemblyResult(record, null);
     }
 
-    /// <summary>
-    /// Represents the state and metadata of a pending data chunk, including its identifier, byte length, and the collection of received parts.
-    /// </summary>
     private sealed class Pending
     {
         public Pending(string chunkId, long count, long byteLength)

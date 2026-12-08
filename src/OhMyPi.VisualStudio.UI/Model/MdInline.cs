@@ -3,9 +3,6 @@ using System.Collections.Generic;
 
 namespace OhMyPi.VisualStudio.UI.Model;
 
-/// <summary>
-/// Represents an inline element within a Markdown document, containing its type, associated text, optional URL, and a collection of nested child elements.
-/// </summary>
 internal sealed class MdInline
 {
     public MdInline(MdInlineKind kind, string text, string? url = null, IReadOnlyList<MdInline>? children = null)

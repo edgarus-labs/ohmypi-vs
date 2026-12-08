@@ -273,9 +273,6 @@ public sealed class OmpProcessTests : IAsyncLifetime
         Assert.Contains("killing its process tree", fake.Logger.Text("info"));
     }
 
-    /// <summary>
-    /// Represents a native implementation for traversing a process tree to manage and retrieve information about process lifecycles and parent-child relationships.
-    /// </summary>
     private sealed class BlindTreeWalk : ProcessTree.INative
     {
         /// <summary>
@@ -342,34 +339,16 @@ public sealed class OmpProcessTests : IAsyncLifetime
         Assert.Contains("survived killing its process tree", fake.Logger.Text("warn"));
     }
 
-    /// <summary>
-    /// Represents a mock implementation of the IProcessNative interface used for testing failure scenarios by simulating flaky behavior across process lifecycle operations.
-    /// </summary>
     private sealed class FlakyNative : IProcessNative
     {
-        /// <summary>
-        /// Gets or sets a value indicating whether job creation fails.
-        /// </summary>
         public bool JobCreationFails { get; init; }
 
-        /// <summary>
-        /// Gets or sets a value indicating whether set limit fails.
-        /// </summary>
         public bool SetLimitFails { get; init; }
 
-        /// <summary>
-        /// Gets or sets a value indicating whether assign fails.
-        /// </summary>
         public bool AssignFails { get; init; }
 
-        /// <summary>
-        /// Gets or sets a value indicating whether resume fails.
-        /// </summary>
         public bool ResumeFails { get; init; }
 
-        /// <summary>
-        /// Gets or sets a value indicating whether terminate fails.
-        /// </summary>
         public bool TerminateFails { get; init; }
 
         /// <summary>

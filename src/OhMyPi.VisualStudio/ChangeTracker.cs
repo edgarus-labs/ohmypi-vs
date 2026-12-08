@@ -183,9 +183,6 @@ internal sealed class ChangeTracker : IDisposable
         }
     }
 
-    /// <summary>
-    /// Represents a notification handler that implements the IVsWindowFrameNotify interface to manage events when a window frame is closed.
-    /// </summary>
     private sealed class FrameClosed : IVsWindowFrameNotify
     {
         private readonly Action _closed;

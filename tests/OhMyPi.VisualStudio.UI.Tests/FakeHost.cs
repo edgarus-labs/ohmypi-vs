@@ -10,9 +10,6 @@ namespace OhMyPi.VisualStudio.UI.Tests;
 /// </summary>
 internal sealed class FakeHost : IOmpHost
 {
-    /// <summary>
-    /// Gets or sets the active document path.
-    /// </summary>
     public string? ActiveDocumentPath { get; private set; }
 
     /// <summary>
@@ -22,26 +19,17 @@ internal sealed class FakeHost : IOmpHost
 
     private IReadOnlyList<TrackedChange> _changes = Array.Empty<TrackedChange>();
 
-    /// <summary>
-    /// Gets or sets the collection of changes.
-    /// </summary>
     public IReadOnlyList<TrackedChange> Changes
     {
         get => ChangesError is not null ? throw ChangesError : _changes;
         set => _changes = value;
     }
 
-    /// <summary>
-    /// Gets or sets the changes error.
-    /// </summary>
     public Exception? ChangesError { get; set; }
 
     /// <summary>When set, <see cref="EnsureServiceAsync"/> completes only with this task.</summary>
     public TaskCompletionSource<bool>? EnsureGate { get; set; }
 
-    /// <summary>
-    /// Gets or sets the ensure error.
-    /// </summary>
     public Exception? EnsureError { get; set; }
 
     /// <summary>Handlers currently attached to any of this host's events.</summary>
@@ -62,9 +50,6 @@ internal sealed class FakeHost : IOmpHost
     /// </summary>
     public List<(string Path, int? Line)> Opened { get; } = new List<(string, int?)>();
 
-    /// <summary>
-    /// Gets or sets the unavailable.
-    /// </summary>
     public OmpUnavailable? Unavailable { get; set; }
 
     /// <summary>
@@ -102,9 +87,6 @@ internal sealed class FakeHost : IOmpHost
     /// </summary>
     public List<(string Message, Exception Error)> Errors { get; } = new List<(string, Exception)>();
 
-    /// <summary>
-    /// Gets or sets the ensure calls.
-    /// </summary>
     public int EnsureCalls { get; private set; }
 
     /// <summary>

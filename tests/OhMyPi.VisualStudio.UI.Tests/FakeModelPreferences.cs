@@ -3,9 +3,6 @@ using System.Collections.Generic;
 
 namespace OhMyPi.VisualStudio.UI.Tests;
 
-/// <summary>
-/// Provides a mock implementation of the model preferences contract for testing purposes, allowing for the simulation of favorite and recently picked model keys.
-/// </summary>
 internal sealed class FakeModelPreferences : IModelPreferences
 {
     private readonly List<ModelKey> _favorites = new List<ModelKey>();
