@@ -330,7 +330,7 @@ internal static class HtmlFormParser
 
                 continue;
             }
-            if (string.CompareOrdinal(html, i, "<!--", 0, 4) == 0)
+            if (i + 4 <= html.Length && string.CompareOrdinal(html, i, "<!--", 0, 4) == 0)
             {
                 var end = html.IndexOf("-->", i + 4, StringComparison.Ordinal);
                 i = end < 0 ? html.Length : end + 3;

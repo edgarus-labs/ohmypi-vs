@@ -153,4 +153,15 @@ public sealed class HtmlFormParserTests
 
         Assert.Equal("Which assets?", ToolFormat.SummarizeTool("ask", legend));
         Assert.Equal("Fix N+1", ToolFormat.SummarizeTool("ask", deck));
+    }
+
+    [Theory]
+    [InlineData("<form><p>Hi</p><")]
+    [InlineData("<form><p>Hi</p><!-")]
+    [InlineData("<form><p>Hi</p><!")]
+    public void Truncated_markup_at_the_end_does_not_throw(string html)
+    {
+        var document = HtmlFormParser.Parse(html);
+
+        Assert.Equal("Hi", Assert.IsType<FormTextBlock>(document.Sections.SelectMany(s => s.Blocks).First()).Text);
     }}
