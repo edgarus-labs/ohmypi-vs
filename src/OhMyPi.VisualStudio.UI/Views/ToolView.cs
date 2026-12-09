@@ -381,6 +381,7 @@ internal static class ToolView
             case RendererKind.Task: return TaskBody(item, ctx, row);
             case RendererKind.Lsp: return LspBody(item, ctx, row);
             case RendererKind.Mcp: return new UIElement?[] { Ui.Muted(item.Name) }.Concat(Generic(item, ctx, row));
+            case RendererKind.Ask: return AskBody(item, head, ctx, row);
             default: return Generic(item, ctx, row);
         }
     }
@@ -490,6 +491,41 @@ internal static class ToolView
         var line = args?["line"]?.Type == JTokenType.Integer ? (int?)args["line"]!.Value<int>() : null;
 
         return new[] { ActionsLine(file is not null ? FileLink(ctx, file, line) : null), ArgsSection(item, row), OutputSection(item, ctx, row) };
+    }
+
+    /// <summary>
+    /// An <c>ask</c> call without its form HTML (the header names the questions and the card above the composer
+    /// shows the form): while it waits, where to answer; once answered, each question with the chosen answer.
+    /// A result without answers (cancelled, failed) shows its output unless the error line above already says it all.
+    /// </summary>
+    private static IEnumerable<UIElement?> AskBody(ToolItem item, ToolHeadline head, RenderContext ctx, ToolRow row)
+    {
+        if (item.Status == ToolStatus.Running)
+        {
+            return new UIElement?[] { Ui.Muted("Waiting for your answer in the question card above the message box.", wrap: true) };
+        }
+
+        var answered = item.Result?.IsError == true ? null : ToolFormat.AskResult(item.Result);
+        if (answered is null)
+        {
+            return head.Error is not null && head.Error == item.Result?.Text.Trim() ? [] : new[] { OutputSection(item, ctx, row) };
+        }
+        var (answers, timedOut) = answered.Value;
+
+        var parts = new List<UIElement?>();
+        if (timedOut)
+        {
+            parts.Add(Ui.Muted("No answer before the timeout; the form's current values were sent.", wrap: true));
+        }
+
+        foreach (var answer in answers)
+        {
+            var given = answer.Answer.Length > 0 ? Ui.Text(answer.Answer, wrap: true) : Ui.Muted("skipped", small: false);
+            var notes = answer.Notes.Select(note => (UIElement?)Ui.Muted($"Note — {note}", wrap: true));
+            parts.Add(Ui.Column(1, [Ui.Muted(answer.Question, wrap: true), given, .. notes]));
+        }
+
+        return new UIElement?[] { Ui.Column(6, [.. parts]) };
     }
 
     private static UIElement? ActionsLine(params UIElement?[] children)

@@ -36,6 +36,7 @@ internal static class ToolFormat
         ["task"] = RendererKind.Task,
         ["lsp"] = RendererKind.Lsp,
         ["debug"] = RendererKind.Lsp,
+        ["ask"] = RendererKind.Ask,
     };
 
     public static RendererKind PickRenderer(string name)
@@ -313,6 +314,49 @@ internal static class ToolFormat
     }
 
     public static long? ExitCodeOf(ToolResultView? result) => result?.Details is JObject details ? Num(details["exitCode"]) : null;
+
+    /// <summary>One answered field of an <c>ask</c> form: its question, the chosen option labels or text (empty when skipped), and the user's notes on it.</summary>
+    public sealed class AskedField
+    {
+        public AskedField(string question, string answer, IReadOnlyList<string> notes)
+        {
+            Question = question;
+            Answer = answer;
+            Notes = notes;
+        }
+
+        public string Question { get; }
+
+        public string Answer { get; }
+
+        public IReadOnlyList<string> Notes { get; }
+    }
+
+    /// <summary>
+    /// The answers of an <c>ask</c> result from its <c>details</c> (<c>answers: { name, question, answer }[]</c>,
+    /// <c>notes?: { name, option, text }[]</c>) with option labels rather than values; null when the result has none.
+    /// </summary>
+    public static (IReadOnlyList<AskedField> Answers, bool TimedOut)? AskResult(ToolResultView? result)
+    {
+        if (result?.Details is not JObject details || details["answers"] is not JArray answers || answers.Count == 0)
+        {
+            return null;
+        }
+
+        var notes = (details["notes"] as JArray ?? new JArray()).OfType<JObject>().ToList();
+        var list = answers.OfType<JObject>().Select(answer =>
+        {
+            var name = Str(answer["name"]);
+            var value = answer["answer"] is JArray many ? string.Join(", ", many.Select(Str).Where(s => !string.IsNullOrEmpty(s))) : Str(answer["answer"]) ?? "";
+            var own = notes.Where(note => Str(note["name"]) == name && !string.IsNullOrWhiteSpace(Str(note["text"])))
+                .Select(note => Str(note["option"]) is string option && option.Length > 0 ? $"{option}: {Str(note["text"])!.Trim()}" : Str(note["text"])!.Trim())
+                .ToList();
+
+            return new AskedField(Str(answer["question"]) ?? name ?? "", value, own);
+        }).ToList();
+
+        return (list, details["timedOut"]?.Type == JTokenType.Boolean && details["timedOut"]!.Value<bool>());
+    }
 
     public static string ShellCommand(ToolItem item)
     {
