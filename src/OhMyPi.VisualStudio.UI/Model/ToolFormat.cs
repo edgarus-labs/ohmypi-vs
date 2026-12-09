@@ -347,15 +347,17 @@ internal static class ToolFormat
         var list = answers.OfType<JObject>().Select(answer =>
         {
             var name = Str(answer["name"]);
-            var value = answer["answer"] is JArray many ? string.Join(", ", many.Select(Str).Where(s => !string.IsNullOrEmpty(s))) : Str(answer["answer"]) ?? "";
-            var own = notes.Where(note => Str(note["name"]) == name && !string.IsNullOrWhiteSpace(Str(note["text"])))
-                .Select(note => Str(note["option"]) is string option && option.Length > 0 ? $"{option}: {Str(note["text"])!.Trim()}" : Str(note["text"])!.Trim())
+            var value = answer["answer"] is JArray many ? string.Join(", ", many.Select(Str).OfType<string>()) : Str(answer["answer"]) ?? "";
+            var own = notes.Where(note => Str(note["name"]) == name)
+                .Select(note => (Option: Str(note["option"]), Text: Str(note["text"])?.Trim()))
+                .Where(note => !string.IsNullOrEmpty(note.Text))
+                .Select(note => note.Option is null ? note.Text! : $"{note.Option}: {note.Text}")
                 .ToList();
 
             return new AskedField(Str(answer["question"]) ?? name ?? "", value, own);
         }).ToList();
 
-        return (list, details["timedOut"]?.Type == JTokenType.Boolean && details["timedOut"]!.Value<bool>());
+        return (list, details["timedOut"] is JValue { Type: JTokenType.Boolean } timedOut && (bool)timedOut);
     }
 
     public static string ShellCommand(ToolItem item)

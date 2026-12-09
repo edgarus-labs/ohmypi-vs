@@ -143,7 +143,7 @@ To try a Release build, install it into the experimental instance and start it. 
 
 Or open `OhMyPi.sln` in Visual Studio, select the Debug configuration and debug `OhMyPi.VisualStudio` (F5): the Debug build deploys the extension to the experimental instance and starts `devenv /rootsuffix Exp`. Release builds never deploy.
 
-`/uninstall` does not remove a copy that F5 deployed. When copies with the same identity and version pile up under `%LOCALAPPDATA%\Microsoft\VisualStudio\<version>Exp\Extensions`, Visual Studio may load an old one, so after switching between F5 and the VSIX check that only one folder there holds `Omp.Core.dll`, or reset the hive with `devenv /rootSuffix Exp /resetUserData`. After installing a VSIX into your normal Visual Studio, close every `devenv.exe` before starting it again.
+`/uninstall` does not remove a copy that F5 deployed. When copies with the same identity and version pile up under `%LOCALAPPDATA%\Microsoft\VisualStudio\<version>Exp\Extensions`, Visual Studio may load an old one, so after switching between F5 and the VSIX check that only one folder there holds `Omp.Core.dll` and delete the others while Visual Studio is closed.
 
 ## Architecture decision: VSSDK rather than VisualStudio.Extensibility
 

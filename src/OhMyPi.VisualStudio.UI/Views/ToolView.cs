@@ -510,6 +510,7 @@ internal static class ToolView
         {
             return head.Error is not null && head.Error == item.Result?.Text.Trim() ? [] : new[] { OutputSection(item, ctx, row) };
         }
+
         var (answers, timedOut) = answered.Value;
 
         var parts = new List<UIElement?>();
