@@ -493,11 +493,7 @@ internal static class ToolView
         return new[] { ActionsLine(file is not null ? FileLink(ctx, file, line) : null), ArgsSection(item, row), OutputSection(item, ctx, row) };
     }
 
-    /// <summary>
-    /// An <c>ask</c> call without its form HTML (the header names the questions and the card above the composer
-    /// shows the form): while it waits, where to answer; once answered, each question with the chosen answer.
-    /// A result without answers (cancelled, failed) shows its output unless the error line above already says it all.
-    /// </summary>
+    /// <summary>An <c>ask</c> call shows the answered questions, not its form HTML; the form itself is the card above the composer.</summary>
     private static IEnumerable<UIElement?> AskBody(ToolItem item, ToolHeadline head, RenderContext ctx, ToolRow row)
     {
         if (item.Status == ToolStatus.Running)
@@ -508,7 +504,7 @@ internal static class ToolView
         var answered = item.Result?.IsError == true ? null : ToolFormat.AskResult(item.Result);
         if (answered is null)
         {
-            return head.Error is not null && head.Error == item.Result?.Text.Trim() ? [] : new[] { OutputSection(item, ctx, row) };
+            return head.Error is not null && head.Error == item.Result?.Text?.Trim() ? [] : new[] { OutputSection(item, ctx, row) };
         }
 
         var (answers, timedOut) = answered.Value;

@@ -123,7 +123,7 @@ public sealed class ToolFormatTests
         var details = """
             {"answers":[
               {"name":"db","question":"Database?","answer":"Postgres"},
-              {"name":"ci","question":"CI steps","answer":["build","test"]},
+              {"name":"ci","question":"CI steps","answer":"build, test"},
               {"name":"fix","question":"Fix N+1","answer":""}],
              "notes":[{"name":"db","option":"Postgres","text":" use v17 "},{"name":"db","option":"Postgres","text":"  "}],
              "timedOut":true}

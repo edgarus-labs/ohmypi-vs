@@ -347,7 +347,7 @@ internal static class ToolFormat
         var list = answers.OfType<JObject>().Select(answer =>
         {
             var name = Str(answer["name"]);
-            var value = answer["answer"] is JArray many ? string.Join(", ", many.Select(Str).OfType<string>()) : Str(answer["answer"]) ?? "";
+            var value = Str(answer["answer"]) ?? "";
             var own = notes.Where(note => Str(note["name"]) == name)
                 .Select(note => (Option: Str(note["option"]), Text: Str(note["text"])?.Trim()))
                 .Where(note => !string.IsNullOrEmpty(note.Text))
