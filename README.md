@@ -132,15 +132,18 @@ Branching: work happens on feature branches, which reach `develop` through pull 
 - **CD** (`cd.yml`): every push to `develop` (a merged pull request); build, tests, and the VSIX uploaded as a build artifact named after the commit.
 - **Release** (`release.yml`): pushing a `vMAJOR.MINOR.PATCH` tag, or running it by hand (Actions > Release > Run workflow) with such a tag. It builds and tests with that version (`-p:Version=`), then creates a **draft** GitHub release for the tag with `OhMyPi.VisualStudio-<version>.vsix` attached and generated notes. Re-running it for a tag whose release is still a draft replaces the VSIX; a published release is never changed. Publish the draft on GitHub to make the release (and, for a manually run release, its tag) public.
 
-To try a Release build, install it into the experimental instance and start it. A rebuilt VSIX keeps the same version until `<Version>` changes, so uninstall the previous one first:
+To try a Release build, install it into the experimental instance and start it. A rebuilt VSIX keeps the same version until `<Version>` changes, so uninstall the previous one first, then let Visual Studio rebuild its extension cache (otherwise it may still point at the removed copy and report that `OmpPackage` did not load):
 
 ```bat
 "C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\VSIXInstaller.exe" /rootSuffix:Exp /quiet /uninstall:c0c67373-6c43-44fb-92d0-9919ffff0791
-"C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\VSIXInstaller.exe" /rootSuffix:Exp /quiet src\OhMyPi.VisualStudio\bin\Release\net48\OhMyPi.VisualStudio.vsix
+"C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\VSIXInstaller.exe" /rootSuffix:Exp /quiet src\OhMyPi.VisualStudio\bin\Release\net48\edgarus-labs.ohmypi.vs.v<version>.vsix
+"C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\devenv.exe" /rootSuffix Exp /updateconfiguration
 "C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\devenv.exe" /rootSuffix Exp
 ```
 
 Or open `OhMyPi.sln` in Visual Studio, select the Debug configuration and debug `OhMyPi.VisualStudio` (F5): the Debug build deploys the extension to the experimental instance and starts `devenv /rootsuffix Exp`. Release builds never deploy.
+
+`/uninstall` does not remove a copy that F5 deployed. When copies with the same identity and version pile up under `%LOCALAPPDATA%\Microsoft\VisualStudio\<version>Exp\Extensions`, Visual Studio may load an old one, so after switching between F5 and the VSIX check that only one folder there holds `Omp.Core.dll` and delete the others while Visual Studio is closed.
 
 ## Architecture decision: VSSDK rather than VisualStudio.Extensibility
 

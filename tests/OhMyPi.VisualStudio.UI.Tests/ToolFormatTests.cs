@@ -1,6 +1,7 @@
 using Newtonsoft.Json.Linq;
 using OhMyPi.VisualStudio.UI.Model;
 using Omp.Core;
+using System.Linq;
 
 namespace OhMyPi.VisualStudio.UI.Tests;
 
@@ -114,6 +115,36 @@ public sealed class ToolFormatTests
         Assert.Null(ToolFormat.ExitCodeOf(Result("", details: "\"nope\"")));
         Assert.Null(ToolFormat.ExitCodeOf(null));
         Assert.Null(ToolFormat.ExitCodeOf(Result("", details: "{\"exitCode\":1e30}")));
+    }
+
+    [Fact]
+    public void AskResult_pairs_questions_with_labels_notes_and_skips()
+    {
+        var details = """
+            {"answers":[
+              {"name":"db","question":"Database?","answer":"Postgres"},
+              {"name":"ci","question":"CI steps","answer":"build, test"},
+              {"name":"fix","question":"Fix N+1","answer":""}],
+             "notes":[{"name":"db","option":"Postgres","text":" use v17 "},{"name":"db","option":"Postgres","text":"  "}],
+             "timedOut":true}
+            """;
+        var parsed = ToolFormat.AskResult(Result("User answers: …", details: details));
+
+        Assert.NotNull(parsed);
+        var (answers, timedOut) = parsed!.Value;
+        Assert.True(timedOut);
+        Assert.Equal(new[] { "Database?", "CI steps", "Fix N+1" }, answers.Select(a => a.Question));
+        Assert.Equal(new[] { "Postgres", "build, test", "" }, answers.Select(a => a.Answer));
+        Assert.Equal(new[] { "Postgres: use v17" }, answers[0].Notes);
+        Assert.Empty(answers[1].Notes);
+    }
+
+    [Fact]
+    public void AskResult_is_null_without_answers()
+    {
+        Assert.Null(ToolFormat.AskResult(Result("Ask tool was cancelled by the user", isError: true, details: "{}")));
+        Assert.Null(ToolFormat.AskResult(Result("x", details: "{\"answers\":[]}")));
+        Assert.Null(ToolFormat.AskResult(null));
     }
 
     private static void AssertHeadline(ToolHeadline head, string name, string primary, string glyph, string detail, string? error = null)
