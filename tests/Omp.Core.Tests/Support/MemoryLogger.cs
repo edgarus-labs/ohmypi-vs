@@ -71,4 +71,6 @@ public sealed class MemoryLogger : IOmpLogger
     /// <param name="direction">The direction.</param>
     /// <param name="frame">The frame.</param>
     public void Trace(string direction, string frame) => _records.Enqueue(new LogRecord("trace", $"{direction} {frame}", null));
+
+    internal void Enqueue(LogRecord record) => _records.Enqueue(record);
 }

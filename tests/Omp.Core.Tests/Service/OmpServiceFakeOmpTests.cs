@@ -38,9 +38,9 @@ public sealed class OmpServiceFakeOmpTests : IAsyncLifetime
         }
         foreach (var harness in _harnesses)
         {
-            foreach (var pid in FakeOmp.ReportedPids(harness.Logger))
+            foreach (var reported in FakeOmp.ReportedProcesses(harness.Logger))
             {
-                await Wait.For(() => !FakeOmp.IsAlive(pid), 5000, $"node {pid} gone");
+                await Wait.For(() => !FakeOmp.IsAlive(reported), 5000, $"node {reported.Pid} gone");
             }
         }
         await _memory.DisposeAsync();
@@ -532,7 +532,8 @@ public sealed class OmpServiceFakeOmpTests : IAsyncLifetime
     {
         var h = Create();
         await h.Service.StartAsync(cancellationToken: TestContext.Current.CancellationToken);
-        await h.Service.PromptAsync("delegate backgroundagent work");
+        var outcome = await h.Service.PromptAsync("delegate backgroundagent work");
+        Assert.Equal((PromptStatus.Completed, false), (outcome.Status, outcome.SessionSettled));
         await Wait.For(() => h.Service.Agents.Any(a => a.Id == "Gamma" && a.Status == AgentStatus.Running), 3000, "background subagent");
         Assert.Empty(h.Service.Transcript.OfType<TurnSummaryItem>());
         await h.Service.AbortAsync();
