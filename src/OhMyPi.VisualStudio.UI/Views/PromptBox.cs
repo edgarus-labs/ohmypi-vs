@@ -29,6 +29,8 @@ internal sealed class PromptBox : RichTextBox
     public const double CaretRoom = 5;
 
     private bool _emboldening;
+    private bool _hasBold;
+    private string? _cachedText;
 
     public PromptBox()
     {
@@ -40,10 +42,20 @@ internal sealed class PromptBox : RichTextBox
         CommandManager.AddPreviewExecutedHandler(this, OnExecuted);
         TextChanged += (_, e) =>
         {
-            if (!_emboldening && e.UndoAction != UndoAction.Undo && e.UndoAction != UndoAction.Redo)
+            _cachedText = null;
+            if (_emboldening)
             {
-                Embolden();
+                return;
             }
+
+            if (e.UndoAction == UndoAction.Undo || e.UndoAction == UndoAction.Redo)
+            {
+                _hasBold = true;
+
+                return;
+            }
+
+            Embolden();
         };
     }
 
@@ -52,9 +64,15 @@ internal sealed class PromptBox : RichTextBox
     {
         get
         {
-            var text = new TextRange(Document.ContentStart, Document.ContentEnd).Text.Replace("\r\n", "\n");
+            if (_cachedText is not null)
+            {
+                return _cachedText;
+            }
 
-            return text.EndsWith("\n", StringComparison.Ordinal) ? text.Substring(0, text.Length - 1) : text;
+            var text = new TextRange(Document.ContentStart, Document.ContentEnd).Text.Replace("\r\n", "\n");
+            _cachedText = text.EndsWith("\n", StringComparison.Ordinal) ? text.Substring(0, text.Length - 1) : text;
+
+            return _cachedText;
         }
         set
         {
@@ -78,6 +96,8 @@ internal sealed class PromptBox : RichTextBox
             {
                 Document.Blocks.Clear();
                 Document.Blocks.Add(paragraph);
+                _cachedText = null;
+                _hasBold = false;
                 Embolden();
             }
             finally
@@ -103,8 +123,15 @@ internal sealed class PromptBox : RichTextBox
     private void Embolden()
     {
         var (start, length) = SlashCommands.CommandSpan(Text);
+        if (length == 0 && !_hasBold)
+        {
+            return;
+        }
+
         if (IsEmboldened(start, length))
         {
+            _hasBold = length > 0;
+
             return;
         }
 
@@ -117,6 +144,8 @@ internal sealed class PromptBox : RichTextBox
             {
                 new TextRange(PositionAt(start), PositionAt(start + length)).ApplyPropertyValue(TextElement.FontWeightProperty, FontWeights.Bold);
             }
+
+            _hasBold = length > 0;
         }
         finally
         {

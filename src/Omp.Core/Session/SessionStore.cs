@@ -439,13 +439,17 @@ internal sealed class SessionStore
 
         var id = messageId ?? (starting ? NextLocalId("assistant") : _lastAssistantId ?? NextLocalId("assistant"));
         _lastAssistantId = id;
-        Set(History.AssistantItem(id, message, starting));
+        var item = History.AssistantItem(id, message, starting);
         if (starting)
         {
+            item.Text = "";
+            item.Thinking = "";
+            Set(item);
             _cursors[id] = new StreamCursor();
 
             return;
         }
+        Set(item);
         _cursors.Remove(id);
         var cost = Json.Num(Json.Get(Json.Get(message, "usage"), "cost"), "total");
         if (cost is not null)
@@ -509,40 +513,99 @@ internal sealed class SessionStore
         }
         var update = e["assistantMessageEvent"] as JObject;
         var type = Json.Str(update, "type");
-        if (type != "text_delta" && type != "thinking_delta")
+        if (type is not ("start" or "text_start" or "text_delta" or "text_end" or "thinking_start" or "thinking_delta" or "thinking_end"))
         {
             return;
         }
 
-        var delta = Json.Str(update, "delta") ?? "";
-        var contentIndex = (int)(Json.Num(update, "contentIndex") ?? 0);
-        var item = Get(id) is AssistantItem existing ? Views.Copy(existing) : new AssistantItem { Id = id, Streaming = true };
         if (!_cursors.TryGetValue(id, out var cursor))
         {
             cursor = new StreamCursor();
             _cursors[id] = cursor;
         }
-        if (type == "text_delta")
-        {
-            if (cursor.TextIndex is not null && cursor.TextIndex != contentIndex && item.Text.Length > 0)
-            {
-                item.Text += "\n\n";
-            }
 
-            cursor.TextIndex = contentIndex;
-            item.Text += delta;
-        }
-        else
+        var item = Get(id) is AssistantItem existing ? Views.Copy(existing) : new AssistantItem { Id = id, Streaming = true };
+        if (type == "start")
         {
-            if (cursor.ThinkingIndex is not null && cursor.ThinkingIndex != contentIndex && item.Thinking.Length > 0)
-            {
-                item.Thinking += "\n\n";
-            }
+            cursor.TextBlocks.Clear();
+            cursor.ThinkingBlocks.Clear();
+            item.Text = "";
+            item.Thinking = "";
+            Set(item);
 
-            cursor.ThinkingIndex = contentIndex;
-            item.Thinking += delta;
+            return;
         }
+
+        var contentIndex = (int)(Json.Num(update, "contentIndex") ?? 0);
+        switch (type)
+        {
+            case "text_start":
+                if (!ApplyBlockSet(cursor.TextBlocks, contentIndex, "", item.Text, text => item.Text = text))
+                {
+                    return;
+                }
+                break;
+
+            case "text_delta":
+                ApplyBlockDelta(cursor.TextBlocks, contentIndex, Json.Str(update, "delta") ?? "", text => item.Text = text);
+                break;
+
+            case "text_end":
+                {
+                    var content = Json.Str(update, "content");
+                    if (content is null || !ApplyBlockSet(cursor.TextBlocks, contentIndex, content, item.Text, text => item.Text = text))
+                    {
+                        return;
+                    }
+                }
+                break;
+
+            case "thinking_start":
+                if (!ApplyBlockSet(cursor.ThinkingBlocks, contentIndex, "", item.Thinking, text => item.Thinking = text))
+                {
+                    return;
+                }
+                break;
+
+            case "thinking_delta":
+                ApplyBlockDelta(cursor.ThinkingBlocks, contentIndex, Json.Str(update, "delta") ?? "", text => item.Thinking = text);
+                break;
+
+            case "thinking_end":
+                {
+                    var content = Json.Str(update, "content");
+                    if (content is null || !ApplyBlockSet(cursor.ThinkingBlocks, contentIndex, content, item.Thinking, text => item.Thinking = text))
+                    {
+                        return;
+                    }
+                }
+                break;
+
+            default:
+                return;
+        }
+
         Set(item);
+    }
+
+    private static bool ApplyBlockSet(SortedDictionary<int, string> blocks, int index, string value, string current, Action<string> assign)
+    {
+        blocks[index] = value;
+        var joined = StreamCursor.Join(blocks);
+        if (joined == current)
+        {
+            return false;
+        }
+
+        assign(joined);
+
+        return true;
+    }
+
+    private static void ApplyBlockDelta(SortedDictionary<int, string> blocks, int index, string delta, Action<string> assign)
+    {
+        blocks[index] = blocks.TryGetValue(index, out var existing) ? existing + delta : delta;
+        assign(StreamCursor.Join(blocks));
     }
 
     private void ApplyToolStart(string toolCallId, string name, JToken? args)
@@ -579,8 +642,22 @@ internal sealed class SessionStore
 
     private sealed class StreamCursor
     {
-        public int? TextIndex { get; set; }
+        public SortedDictionary<int, string> TextBlocks { get; } = new SortedDictionary<int, string>();
 
-        public int? ThinkingIndex { get; set; }
+        public SortedDictionary<int, string> ThinkingBlocks { get; } = new SortedDictionary<int, string>();
+
+        public static string Join(SortedDictionary<int, string> blocks)
+        {
+            var nonEmpty = new List<string>(blocks.Count);
+            foreach (var value in blocks.Values)
+            {
+                if (value.Length > 0)
+                {
+                    nonEmpty.Add(value);
+                }
+            }
+
+            return string.Join("\n\n", nonEmpty);
+        }
     }
 }

@@ -97,7 +97,10 @@ internal sealed class SlashCompletion
         var matches = query is null ? Array.Empty<SlashCommandView>() : SlashCommands.Match(_commands, query);
         if (matches.Count == 0 || (matches.Count == 1 && string.Equals(matches[0].Name, query, StringComparison.OrdinalIgnoreCase)))
         {
-            _popup.IsOpen = false;
+            if (_popup.IsOpen)
+            {
+                _popup.IsOpen = false;
+            }
 
             return;
         }

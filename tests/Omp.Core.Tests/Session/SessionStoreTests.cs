@@ -109,6 +109,75 @@ public class SessionStoreTests
     }
 
     [Fact]
+    public void DoesNotDuplicatePrefixWhenMessageStartCarriesEarlyPartialContent()
+    {
+        Apply(new JObject
+        {
+            ["type"] = "message_start",
+            ["messageId"] = "m-1",
+            ["message"] = Assistant(new JArray(
+                new JObject { ["type"] = "thinking", ["thinking"] = "hmm" },
+                Text("Tak to"))),
+        });
+        Apply(new JObject
+        {
+            ["type"] = "message_update",
+            ["messageId"] = "m-1",
+            ["message"] = new JObject { ["role"] = "assistant" },
+            ["assistantMessageEvent"] = new JObject { ["type"] = "thinking_start", ["contentIndex"] = 0 },
+        });
+        Apply(Delta("m-1", "thinking_delta", 0, "hmm"));
+        Apply(new JObject
+        {
+            ["type"] = "message_update",
+            ["messageId"] = "m-1",
+            ["message"] = new JObject { ["role"] = "assistant" },
+            ["assistantMessageEvent"] = new JObject { ["type"] = "text_start", ["contentIndex"] = 1 },
+        });
+        Apply(Delta("m-1", "text_delta", 1, "Tak"));
+        Apply(Delta("m-1", "text_delta", 1, " to"));
+        Apply(Delta("m-1", "text_delta", 1, " jest właśnie "));
+
+        var item = Assert.IsType<AssistantItem>(Assert.Single(_s.Transcript));
+        Assert.Equal("Tak to jest właśnie ", item.Text);
+        Assert.Equal("hmm", item.Thinking);
+    }
+
+    [Fact]
+    public void ResetsStreamedBlocksOnDeltaStartAndAppliesTextAndThinkingEnd()
+    {
+        Apply(new JObject { ["type"] = "message_start", ["messageId"] = "m-1", ["message"] = Assistant(new JArray()) });
+        Apply(Delta("m-1", "text_delta", 0, "stale prefix"));
+        Apply(new JObject
+        {
+            ["type"] = "message_update",
+            ["messageId"] = "m-1",
+            ["message"] = new JObject { ["role"] = "assistant" },
+            ["assistantMessageEvent"] = new JObject { ["type"] = "start" },
+        });
+        Apply(Delta("m-1", "text_delta", 0, "fresh"));
+        Apply(new JObject
+        {
+            ["type"] = "message_update",
+            ["messageId"] = "m-1",
+            ["message"] = new JObject { ["role"] = "assistant" },
+            ["assistantMessageEvent"] = new JObject { ["type"] = "text_end", ["contentIndex"] = 0, ["content"] = "fresh final" },
+        });
+        Apply(Delta("m-1", "thinking_delta", 1, "t"));
+        Apply(new JObject
+        {
+            ["type"] = "message_update",
+            ["messageId"] = "m-1",
+            ["message"] = new JObject { ["role"] = "assistant" },
+            ["assistantMessageEvent"] = new JObject { ["type"] = "thinking_end", ["contentIndex"] = 1, ["content"] = "thought" },
+        });
+
+        var item = Assert.IsType<AssistantItem>(Assert.Single(_s.Transcript));
+        Assert.Equal("fresh final", item.Text);
+        Assert.Equal("thought", item.Thinking);
+    }
+
+    [Fact]
     public void RecordsUserMessagesAndSkipsSyntheticOnes()
     {
         Apply(new JObject { ["type"] = "message_start", ["messageId"] = "u-1", ["message"] = new JObject { ["role"] = "user", ["content"] = "hi", ["timestamp"] = 1 } });

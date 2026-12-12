@@ -57,6 +57,9 @@ internal sealed class Composer : Border
     private int _imageSequence;
     private bool _busy;
     private bool _unavailable;
+    private bool? _actionIsStop;
+    private bool? _actionEnabled;
+    private Visibility? _placeholderVisibility;
     private readonly SlashCompletion _completion;
 
     public Composer(Action<NoticeLevel, string> notice, Action<string, Exception> log)
@@ -314,13 +317,30 @@ internal sealed class Composer : Border
 
     private void RenderActions()
     {
-        var state = Chrome.ComposerButtons(_busy, HasContent, _unavailable);
-        var label = state.IsStop ? "Stop" : "Send";
-        _action.Content = state.IsStop ? Glyphs.Stop : Glyphs.Send;
-        Ui.AutomationName(_action, label);
-        _action.ToolTip = state.IsStop ? "Stop the turn and every agent (Esc)" : "Send (Enter)";
-        _action.IsEnabled = state.Enabled;
-        _placeholder.Visibility = Input.Text.Length == 0 && !Input.IsKeyboardFocused ? Visibility.Visible : Visibility.Collapsed;
+        var text = Input.Text;
+        var hasContent = text.Trim().Length > 0 || _attachments.Count > 0;
+        var state = Chrome.ComposerButtons(_busy, hasContent, _unavailable);
+        if (_actionIsStop != state.IsStop)
+        {
+            _actionIsStop = state.IsStop;
+            var label = state.IsStop ? "Stop" : "Send";
+            _action.Content = state.IsStop ? Glyphs.Stop : Glyphs.Send;
+            Ui.AutomationName(_action, label);
+            _action.ToolTip = state.IsStop ? "Stop the turn and every agent (Esc)" : "Send (Enter)";
+        }
+
+        if (_actionEnabled != state.Enabled)
+        {
+            _actionEnabled = state.Enabled;
+            _action.IsEnabled = state.Enabled;
+        }
+
+        var placeholderVisibility = text.Length == 0 && !Input.IsKeyboardFocused ? Visibility.Visible : Visibility.Collapsed;
+        if (_placeholderVisibility != placeholderVisibility)
+        {
+            _placeholderVisibility = placeholderVisibility;
+            _placeholder.Visibility = placeholderVisibility;
+        }
     }
 
     /// <summary>Shows <paramref name="next"/> as chips, reusing the chip (and decoded thumbnail) of every attachment already shown.</summary>
@@ -420,27 +440,16 @@ internal sealed class Composer : Border
     private long ImageBytes => _attachments.OfType<ImageAttachment>().Sum(i => i.Bytes);
 
     /// <summary>
-    /// The prompt only enables Paste for text, so Ctrl+V with an image or copied files on the clipboard would do
-    /// nothing; those take the composer's own paste. Text keeps the prompt's paste (and <see cref="OnPaste"/>).
+    /// Keeps Paste enabled while the prompt is editable without querying the clipboard; <see cref="OnPasteCommand"/>
+    /// and <see cref="OnPaste"/> inspect the clipboard when Paste executes.
     /// </summary>
     private void OnCanPaste(object sender, CanExecuteRoutedEventArgs e)
     {
-        if (e.Command != ApplicationCommands.Paste)
+        if (e.Command != ApplicationCommands.Paste || !Input.IsEnabled || Input.IsReadOnly)
         {
             return;
         }
 
-        try
-        {
-            if (!HasNonTextPaste(Clipboard.GetDataObject()))
-            {
-                return;
-            }
-        }
-        catch (Exception error) when (error is System.Runtime.InteropServices.ExternalException)
-        {
-            return;
-        }
         e.CanExecute = true;
         e.Handled = true;
     }
