@@ -469,4 +469,26 @@ public sealed class OmpProcessTests : IAsyncLifetime
         await Task.Delay(500, TestContext.Current.CancellationToken);
         Assert.DoesNotContain("fake-omp started", fake.Logger.Text("debug"));
     }
+
+    [Fact]
+    public async Task FakeOmpIgnoresRecycledPidsStartedAfterTheLogEntry()
+    {
+        using var current = Process.GetCurrentProcess();
+        var currentStartUtc = current.StartTime.ToUniversalTime();
+        Assert.False(FakeOmp.IsAlive(new FakeOmp.ReportedProcess(current.Id, currentStartUtc.AddSeconds(-1))));
+        Assert.True(FakeOmp.IsAlive(new FakeOmp.ReportedProcess(current.Id, DateTime.UtcNow)));
+
+        var fake = SpawnFake();
+        var nodePid = await NodePidAsync(fake.Logger);
+        using var nodeProcess = Process.GetProcessById(nodePid);
+        var staleLogger = new MemoryLogger();
+        staleLogger.Enqueue(new LogRecord("debug", $"omp: fake-omp started pid {nodePid}", null)
+        {
+            TimestampUtc = nodeProcess.StartTime.ToUniversalTime().AddSeconds(-1),
+        });
+
+        FakeOmp.KillLeftovers(staleLogger);
+        Assert.False(nodeProcess.HasExited);
+        Assert.True(FakeOmp.IsAlive(nodePid));
+    }
 }

@@ -6,4 +6,7 @@ namespace Omp.Core.Tests.Support;
 /// <param name="Level">The level.</param>
 /// <param name="Message">The message.</param>
 /// <param name="Error">The error.</param>
-public sealed record LogRecord(string Level, string Message, Exception? Error);
+public sealed record LogRecord(string Level, string Message, Exception? Error)
+{
+    public DateTime TimestampUtc { get; init; } = DateTime.UtcNow;
+}

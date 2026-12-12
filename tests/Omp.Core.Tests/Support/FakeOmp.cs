@@ -1,4 +1,5 @@
 using Omp.Core.Processes;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Text.RegularExpressions;
 
@@ -60,6 +61,9 @@ internal static class FakeOmp
         return file;
     }
 
+    /// <summary>A process id logged by fake-omp together with the UTC time it was observed.</summary>
+    public readonly record struct ReportedProcess(int Pid, DateTime ReportedAtUtc);
+
     /// <summary>
     /// Determines whether a process with the specified process identifier is currently running.
     /// </summary>
@@ -83,19 +87,65 @@ internal static class FakeOmp
         }
     }
 
+    /// <summary>Determines whether the process reported at <see cref="ReportedProcess.ReportedAtUtc"/> is still running and not a recycled PID.</summary>
+    public static bool IsAlive(ReportedProcess reported)
+    {
+        try
+        {
+            using var process = Process.GetProcessById(reported.Pid);
+
+            return IsSameProcess(process, reported.ReportedAtUtc);
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+        catch (Win32Exception)
+        {
+            return false;
+        }
+    }
+
+    internal static bool IsSameProcess(Process process, DateTime reportedAtUtc) =>
+        !process.HasExited && process.StartTime.ToUniversalTime() <= reportedAtUtc;
+
+    /// <summary>Processes fake-omp reported on stderr (its own and its spawned child) with their observation timestamps.</summary>
+    public static IReadOnlyList<ReportedProcess> ReportedProcesses(MemoryLogger logger)
+    {
+        var result = new List<ReportedProcess>();
+        foreach (var record in logger.Records)
+        {
+            if (record.Level != "debug")
+            {
+                continue;
+            }
+
+            foreach (Match match in Regex.Matches(record.Message, @"fake-omp (?:started pid|child pid) (\d+)"))
+            {
+                result.Add(new ReportedProcess(int.Parse(match.Groups[1].Value), record.TimestampUtc));
+            }
+        }
+
+        return result;
+    }
+
     /// <summary>Pids fake-omp reported on stderr (its own and its spawned child).</summary>
     public static IReadOnlyList<int> ReportedPids(MemoryLogger logger) =>
-        Regex.Matches(logger.Text("debug"), @"fake-omp (?:started pid|child pid) (\d+)").Cast<Match>().Select(m => int.Parse(m.Groups[1].Value)).ToArray();
+        ReportedProcesses(logger).Select(p => p.Pid).ToArray();
 
     /// <summary>Last resort for a failed test: no Node process may outlive it.</summary>
     public static void KillLeftovers(MemoryLogger logger)
     {
-        foreach (var pid in ReportedPids(logger))
+        foreach (var reported in ReportedProcesses(logger))
         {
             try
             {
-                using var process = Process.GetProcessById(pid);
-                if (process.ProcessName.Equals("node", StringComparison.OrdinalIgnoreCase))
+                using var process = Process.GetProcessById(reported.Pid);
+                if (IsSameProcess(process, reported.ReportedAtUtc) && process.ProcessName.Equals("node", StringComparison.OrdinalIgnoreCase))
                 {
                     KillTree(process);
                 }
@@ -104,6 +154,9 @@ internal static class FakeOmp
             {
             }
             catch (InvalidOperationException)
+            {
+            }
+            catch (Win32Exception)
             {
             }
         }
@@ -176,19 +229,19 @@ internal sealed class NodeMemoryGuard
     {
         while (!_stop.IsCancellationRequested)
         {
-            foreach (var pid in _loggers().ToArray().SelectMany(FakeOmp.ReportedPids).Distinct())
+            foreach (var reported in _loggers().ToArray().SelectMany(FakeOmp.ReportedProcesses).Distinct())
             {
                 try
                 {
-                    using var process = Process.GetProcessById(pid);
-                    if (process.HasExited || process.PrivateMemorySize64 <= CapBytes)
+                    using var process = Process.GetProcessById(reported.Pid);
+                    if (!FakeOmp.IsSameProcess(process, reported.ReportedAtUtc) || process.PrivateMemorySize64 <= CapBytes)
                     {
                         continue;
                     }
 
                     lock (_violations)
                     {
-                        _violations.Add($"node {pid} used {process.PrivateMemorySize64 / (1024 * 1024)} MB; killed");
+                        _violations.Add($"node {reported.Pid} used {process.PrivateMemorySize64 / (1024 * 1024)} MB; killed");
                     }
 
                     FakeOmp.KillTree(process);
@@ -197,6 +250,9 @@ internal sealed class NodeMemoryGuard
                 {
                 }
                 catch (InvalidOperationException)
+                {
+                }
+                catch (Win32Exception)
                 {
                 }
             }
