@@ -8,5 +8,6 @@ namespace Omp.Core.Tests.Support;
 /// <param name="Error">The error.</param>
 public sealed record LogRecord(string Level, string Message, Exception? Error)
 {
+    /// <summary>Gets the UTC timestamp when the log record was created.</summary>
     public DateTime TimestampUtc { get; init; } = DateTime.UtcNow;
 }

@@ -62,6 +62,8 @@ internal static class FakeOmp
     }
 
     /// <summary>A process id logged by fake-omp together with the UTC time it was observed.</summary>
+    /// <param name="Pid">The process identifier.</param>
+    /// <param name="ReportedAtUtc">The UTC timestamp when the process was reported.</param>
     public readonly record struct ReportedProcess(int Pid, DateTime ReportedAtUtc);
 
     /// <summary>
@@ -88,6 +90,8 @@ internal static class FakeOmp
     }
 
     /// <summary>Determines whether the process reported at <see cref="ReportedProcess.ReportedAtUtc"/> is still running and not a recycled PID.</summary>
+    /// <param name="reported">The reported process details.</param>
+    /// <returns><c>true</c> if the process is still running and matches the reported start time; otherwise, <c>false</c>.</returns>
     public static bool IsAlive(ReportedProcess reported)
     {
         try
@@ -110,16 +114,22 @@ internal static class FakeOmp
         }
     }
 
+    /// <summary>Determines whether the specified process matches the reported process based on its start time.</summary>
+    /// <param name="process">The process to check.</param>
+    /// <param name="reportedAtUtc">The UTC timestamp when the process was reported.</param>
+    /// <returns><c>true</c> if the process is still running and was started before or at the reported timestamp; otherwise, <c>false</c>.</returns>
     internal static bool IsSameProcess(Process process, DateTime reportedAtUtc) =>
         !process.HasExited && process.StartTime.ToUniversalTime() <= reportedAtUtc;
 
     /// <summary>Processes fake-omp reported on stderr (its own and its spawned child) with their observation timestamps.</summary>
+    /// <param name="logger">The memory logger containing the log records.</param>
+    /// <returns>A list of reported processes with their PIDs and timestamps.</returns>
     public static IReadOnlyList<ReportedProcess> ReportedProcesses(MemoryLogger logger)
     {
         var result = new List<ReportedProcess>();
         foreach (var record in logger.Records)
         {
-            if (record.Level != "debug")
+            if (record.Level != "debug" || record.Message.IndexOf("fake-omp", StringComparison.Ordinal) < 0)
             {
                 continue;
             }
