@@ -195,6 +195,17 @@ public sealed class ComposerFlowsTests
     }
 
     [Fact]
+    public void Paste_stays_enabled_for_an_empty_clipboard_while_editable_and_disables_when_unavailable() => Run(h =>
+                                                                                                             {
+                                                                                                                 Clipboard.Clear();
+                                                                                                                 h.Composer.Input.Focus();
+                                                                                                                 Assert.True(ApplicationCommands.Paste.CanExecute(null, h.Composer.Input));
+
+                                                                                                                 h.Composer.SetStatus(busy: false, unavailable: true);
+                                                                                                                 Assert.False(ApplicationCommands.Paste.CanExecute(null, h.Composer.Input));
+                                                                                                             });
+
+    [Fact]
     public void Ctrl_V_attaches_a_screenshot_a_png_and_a_copied_image_file_from_the_clipboard()
     {
         var dir = Path.Combine(Path.GetTempPath(), "omp-paste-" + Guid.NewGuid().ToString("N"));
